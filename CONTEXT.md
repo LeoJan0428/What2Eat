@@ -1,7 +1,7 @@
 ---
 repo_path: "C:/Users/leoja/project/repos/What2Eat"
 project: "What2Eat"
-last_updated: "2026-11-24"
+last_updated: "2026-11-25"
 status: active
 type: context
 tech_stack: [React Native, Expo, TypeScript, Figma UI3, Auto Layout, Primitives Wrappers]
@@ -24,9 +24,9 @@ tech_stack: [React Native, Expo, TypeScript, Figma UI3, Auto Layout, Primitives 
 3. **包容性導航**：所有視圖必須包含顯式關閉或返回按鈕（`✕` / `<`），嚴防 iOS 卡死。
 
 ## 🟢 最近完成事項 (Recent Done - Last 3 Items)
+- [x] **落地最小 CI 守門與反 AI 味視覺審查清單** (`2026-11-25`)：新增 `.github/workflows/ci.yml`（Guardrails、Strict TS、Gitleaks）、`scripts/check_guardrails.py` 機械檢查與 `DESIGN_REVIEW_CHECKLIST.md` 雙層審查門禁。
 - [x] **遷入 v3.0 單倉自包含架構** (`2026-11-24`)：將 `AGENTS.md`、`CONTEXT.md`、`SPEC.md`、`TICKETS.md` 統一收斂至 `repos/What2Eat/` 根目錄。
 - [x] **固化國際標準目錄拓撲與型別守門** (`2026-11-18`)：於 `SPEC.md` 登錄 W3C DTCG 3 級 Token，於 `AGENTS.md` 登錄 TypeScript 嚴格型別守門（禁止 `any`）。
-- [x] **組員實戰手冊定稿與 4 階任務拆解** (`2026-11-18`)：完成 `DESIGNER_GUIDE.html` 並登錄 Figma-to-Code Gate（僅以 `🚀 Ready for Dev` 為準）。
 
 ## 🚀 即刻下一步行動 (Immediate Next Action)
 - [ ] 待使用者確認開始後，執行 Ticket-001：安裝 Expo 與相關依賴並實作 4 大跨端基礎封裝組件（`src/components/primitives/`）。
