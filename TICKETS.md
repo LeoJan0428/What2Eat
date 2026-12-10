@@ -1,26 +1,55 @@
 # TICKETS.md: What2Eat 任務執行佇列 (Task Queue)
 
-> 本佇列依據 AgentOS L3 規範，將 SPEC.md 藍圖與推薦架構決策拆解為可獨立驗證的微型任務卡片。
-> **架構定案 SSOT**：路由與狀態依據 Figma 定稿彈性實作；基礎積木採用 4 大 Primitives；資料源採用 15 筆真實雲科生活圈種子庫。
+> 本佇列依據 [SPEC.md](./SPEC.md) 定案路線圖拆解為三個 Milestone，嚴格遵循先契約、再引擎、後畫面組裝的並行協作節奏。
 
-## 待辦佇列 (Backlog)
+---
 
-- [ ] **Ticket-001: 建立 Expo 專案骨架、依賴配置與 4 大跨端基礎封裝組件 (Primitives)**
-  - **Given**: 本地環境具備 Node.js 與 npm
-  - **When**: 初始化 Expo TypeScript，安裝 `react-native-screens`, `react-native-safe-area-context` 等基礎庫；於 `src/components/primitives/` 實作 `AppScreen`, `AppText`, `AppButton`, `AppCard`
-  - **Then**: 執行 `npx tsc --noEmit` 通過，組件具備中文字體偏心防護、44px 觸控熱區與雙端安全區避讓
+## Milestone 1：核心單人日用版 (Active MVP-1)
 
-- [ ] **Ticket-002: 建立 15 筆真實雲科生活圈美食種子資料庫 (YunTech Food Seeds)**
-  - **Given**: 定案之 `RestaurantCardDTO` 規格
-  - **When**: 於 `src/api/mockRestaurants.ts` 注入 15 筆具備真實經緯度、步行時間、價格區間與情境標籤的雲科大周邊餐廳（龍潭路、大同路商圈）
-  - **Then**: 型別 100% 通過 `RestaurantCardDTO` 靜態校驗，提供離線即時讀取與標籤過濾介面
+- [ ] **Ticket-001: 建立 Expo TypeScript 專案骨架與 4 大跨端基礎積木 (Primitives)**
+  - **Given**: 本地環境具備 Node.js LTS 與 npm
+  - **When**: 初始化 Expo TypeScript（含 Expo Web 支援），安裝 `react-native-screens`, `react-native-safe-area-context` 等基礎庫；於 `src/components/primitives/` 實作 `AppScreen`, `AppText`, `AppButton`, `AppCard`
+  - **Then**: `npx tsc --noEmit` 與 `python scripts/check_guardrails.py` 通過，積木內建安全區避讓、Android `BackHandler`、中文字體防偏心與 $\ge 44\text{ px}$ 觸控熱區
 
-- [ ] **Ticket-003: UI/UX 組員自主規劃並完成 MVP-1 核心畫面交付 (Figma to Ready)**
-  - **Given**: 已於 Figma 建立 `🎨 Exploration`, `🚀 Ready for Dev`, `📦 Design Tokens` 三個分頁
-  - **When**: 組員自主完成核心決策畫面並以 `Shift + S` 交付至 `🚀 Ready for Dev`
-  - **Then**: 畫面具備顯式關閉按鈕 (`✕`)、定位軟提示與 4 種極端狀態 (Loading/Empty/Error/Overflow)
+- [ ] **Ticket-002: 建立 25–30 筆雲科美食種子庫＋第一層篩選引擎＋單人決策邏輯**
+  - **Given**: 定案之 `RestaurantCardDTO`、`FilterCriteria` 與 `FilterResult`（[src/types/restaurant.dto.ts](./src/types/restaurant.dto.ts)）
+  - **When**: 於 `src/api/mockRestaurants.ts` 建立 25–30 筆涵蓋素食／減脂／無麩質、價格區間、館別座標與時段尖峰權重（`F29/F30`）的雲科周邊店家；於 `src/hooks/` 實作第一層硬過濾＋軟加權保底引擎，以及 `F5` 二選一、`F7` 輪盤、`F8` Top 3 核心演算法
+  - **Then**: 單元測試覆蓋硬過濾（飲食禁忌／公休／封印）、軟放寬保底 3–5 家與二選一收斂邏輯，型別與靜態守門全數通過
 
-- [ ] **Ticket-004: 依據 Figma 定稿實作對應之互動狀態、路由導航與畫面組裝 (Screen, State & Navigation Assembly)**
-  - **Given**: Ticket-003 Figma 畫面定稿已交付至 `🚀 Ready for Dev`
-  - **When**: 依據定稿之真實流程（單頁滑卡、彈窗抽屜或多頁跳轉）配置對應之狀態機（Zustand）與導航（Navigation），並將畫面組裝上線
-  - **Then**: 於 Expo Go 實機執行全流程順暢，各端無白屏或導航卡死，雙端驗證通過
+- [ ] **Ticket-003: 設計組完成 MVP-1 核心 4 頁交付至 Figma `🚀 Ready for Dev`**
+  - **Given**: 組員依 [DESIGNER_GUIDE.html](./DESIGNER_GUIDE.html) 與定案 4 步動線於 `🎨 Exploration` 發想
+  - **When**: 完成 ① 首頁雙入口 ② 第一層快篩＋Top 3（含價格／減脂／素食／麩質抽屜） ③ 單人決策頁（二選一／輪盤） ④ 第三層結果頁（導航／反悔／封印／多出口），補齊 `✕`/`<` 返回鈕與正常／Loading／Empty／Overflow 4 態後以 `Shift + S` 交付至 `🚀 Ready for Dev`
+  - **Then**: 通過 `DESIGN_REVIEW_CHECKLIST.md` Layer 1 反 AI 味檢視與 Layer 2 P0 檢查
+
+- [ ] **Ticket-004: 依據 Figma 定稿實作 Zustand 狀態機、導航與 M1 全流程組裝**
+  - **Given**: Ticket-001/002 完成且 Ticket-003 頁面交付至 `🚀 Ready for Dev`
+  - **When**: 實作導航（保留多人入口預告／佔位）、Zustand 持久化（`F3` 近期防膩與 `F26` 永久封印）、對齊 Figma 定稿組裝 4 頁並接入 `F13/F14/F28` 結果出口
+  - **Then**: 於 Expo Go 實機驗證全流程順暢無白屏與導航卡死，雙端與 `npx tsc --noEmit` 全過
+
+---
+
+## Milestone 2：跨手機多人匿名房間 (Group Realtime)
+
+- [ ] **Ticket-005: 接入 Firebase Firestore JS SDK 與 4 碼多人房間同步 (`F11`)**
+  - **Given**: Firebase 專案建立完成，採用 `firebase/firestore` Modular JS SDK（嚴禁原生模組破壞 Expo Go）
+  - **When**: 實作主揪建房產生 4 碼房號與分享連結、即時監聽房間狀態（`lobby / veto / voting / resolved`），並提供免下載 App 的 Expo Web `/room/[code]` 訪客投票頁與「主揪強制結算」
+  - **Then**: Android / iOS Expo Go 與手機瀏覽器訪客可同步進入同一房間完成即時狀態更新
+
+- [ ] **Ticket-006: 實作群體地雷否決 (`F12`)、2 人 5-3-1 (`F23`) 與星數配額投票 (`F24`)**
+  - **Given**: Ticket-005 多人房間骨架與設計組補畫之多人投票畫面就緒
+  - **When**: 投票前先執行全員地雷否決過濾；依房間人數自動分流：2 人走 `F23` 5-3-1 切蛋糕快決，3+ 人走 `F24` 5 顆星配額盲投；零交集時自動轉入 `F7` 代罪羔羊輪盤
+  - **Then**: 單元測試覆蓋平手、零交集與強制結算邊界，實機多人互測 30 秒內完成開獎
+
+---
+
+## Milestone 3：體感趣味、推播與長期留存 (Delight & Retention)
+
+- [ ] **Ticket-007: 實作體感三滑桿 (`F17`)、狀態貼紙 (`F18`)、盲圖開關 (`F19`) 與搖一搖盲盒 (`F22`)**
+  - **Given**: M1 篩選引擎與 `SensoryProfile` / `mealPhotoUrl` 欄位已就緒
+  - **When**: 實作體感三滑桿加權與大學生狀態貼紙快速鍵、於對決卡片加入盲圖遮罩切換，並接入加速計＋震動回饋實作搖一搖盲盒
+  - **Then**: 相關邏輯具單元測試，搖一搖具備防誤觸冷卻與「今日公休」1 次重搖保底
+
+- [ ] **Ticket-008: 實作課前本地推播 (`F15`)、口袋名單 (`F16`)、雲科圖鑑 (`F27`) 與即時天氣 (`F20`)**
+  - **Given**: M1 本地儲存與打卡出口運作穩定
+  - **When**: 實作自訂口袋名單 CRUD、課前 15 分鐘本地排程推播、到店打卡徽章圖鑑與低成本天氣狀態濾鏡
+  - **Then**: 全功能通過靜態守門、`npx tsc --noEmit` 與雙端實機驗收

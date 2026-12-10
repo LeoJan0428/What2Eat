@@ -1,73 +1,92 @@
 # SPEC.md: What2Eat 系統藍圖與規格 (System Blueprint)
 
-> 本文件依據 AgentOS L3 工作流規範，記錄系統架構、跨平台技術決策、Figma 協作協議與資料契約。
+> 本文件依據 AgentOS L3 工作流規範，記錄產品動線、三階段路線圖、系統架構決策 (ADR)、Figma 協作協議與資料契約。
 
 ## 1. 系統願景與設計哲學 (Vision & Core Philosophy)
-解決日常外食「選擇困難 (Choice Overload)」、「決策拖延症 (Procrastination)」與「社交避責 (Diffusion of Responsibility)」的跨平台輕量化決策輔助工具。
-- **極致減法**：單次推薦 $\le 3 \sim 5$ 家或二選一對決，30 秒內結束決策折磨。
-- **責任外包**：以系統演算法代罪羔羊機制（Scapegoat Wheel）化解群體聚餐避責心理。
+解決大學生日常外食「選擇困難 (Choice Overload)」、「決策拖延症 (Procrastination)」與「社交避責 (Diffusion of Responsibility)」的跨平台輕量化決策輔助工具。
+- **極致減法**：第一層引擎把雲科商圈濃縮至 $\le 3 \sim 5$ 家候選，第二層互動在 30 秒內逼出唯一解。
+- **責任外包**：以系統演算法代罪羔羊機制（Scapegoat Wheel）與匿名投票化解群體聚餐避責心理。
 
-## 2. 既有資產與設計 SSOT (Knowledge & Design Pointers)
+## 2. 核心四步使用者動線 (4-Step User Flow)
+1. **首頁雙模式入口**：使用者打開 App 即面臨單純二選一入口——「**單人決策**」或「**跨手機多人匿名決策**」（M1 先打通單人流程，多人入口保留於 M2 接通）。
+2. **第一層：統一過濾與加權引擎**：
+   - **硬過濾**（不可妥協）：公休／營業時段 (`F20`)、「今天絕不吃」(`F2`)、個人永久封印 (`F26`)、價格級距與預算上限、**減脂／素食／麩質**飲食標籤。
+   - **軟加權**（保底排序）：雲科館別起點 (`F29`)／GPS 降級地標 (`F4`)、雲科時段尖峰避塞 (`F30`)、近期防膩記憶 (`F3`)、剩餘午休反推 (`F21`)、情境標籤 (`F1`)；軟條件過嚴時自動放寬並提示，永遠保底輸出 **3–5 家**。
+3. **雙出口分支（直球結束 或 進入第二層遊戲）**：
+   - **直球捷徑**：第一層篩出的 Top 3 (`F8`) 若當下看中任一家，直接點選即跳轉第三層結果頁。
+   - **第二層決策遊戲**：
+     - 單人模式：`F5` 二選一淘汰賽（主玩法）或 `F7` 代罪羔羊輪盤（保底扛責）。
+     - 跨手機多人模式（M2）：`F12` 群體地雷否決 ➔ 2 人自動走 `F23` 5-3-1 切蛋糕 / 3+ 人走 `F24` 星數配額投票，零交集時轉 `F7` 輪盤。
+4. **第三層：結果出口與長期留存**：
+   - `F13` 一鍵 Google / Apple Maps 導航＋結果分享、`F14`「心裡其實有答案」反悔重抽（限 1 次）、`F26` 踩雷永久封印／回訪收藏、`F28` 內用／外帶／外送多出口。
+
+## 3. 三階段交付路線圖 (Roadmap & Explicit Non-Goals)
+| 階段 | 目標定位 | 納入功能編號與範疇 | 設計組對應畫面 |
+| :--- | :--- | :--- | :--- |
+| **Milestone 1** | **核心單人日用版** | `F1, F2, F3, F4, F20(營業時段), F21, F29, F30(時段尖峰模型)` ＋ 價格／減脂／素食／麩質、25–30 家雲科種子庫、`F5, F7, F8`、`F13, F14, F26, F28` | **首批只需畫 4 頁**：① 首頁雙入口 ② 第一層快篩＋Top 3（含飲食抽屜） ③ 單人決策頁（二選一／輪盤） ④ 第三層結果頁 |
+| **Milestone 2** | **跨手機多人匿名房** | `F11`（4 碼房間＋Expo Web 訪客頁）、`F12` 群體否決、`F23` 5-3-1 切蛋糕、`F24` 星數配額 | 補畫建房大廳、地雷否決、多人投票與揭曉頁 |
+| **Milestone 3** | **體感趣味與留存** | `F17` 體感三滑桿、`F18` 狀態貼紙、`F19` 盲圖開關、`F22` 搖一搖盲盒、`F15` 課前推播、`F16` 口袋名單、`F27` 雲科圖鑑、`F20(即時天氣)` | 體感抽屜微調、圖鑑與個人口袋頁 |
+- **明確不做 (Non-Goals)**：`F6` 限額滑卡、`F9` 30 秒倒數、`F10` 同機傳閱、`F25` 聚餐分工。
+
+## 4. 關鍵架構決策 (ADRs)
+* **ADR-01（M2 即時後端與訪客進房）**：採用 **Firebase Firestore Modular JS SDK**（`firebase/firestore`，Spark 免費方案）。理由：無免費版 7 天閒置休眠限制，且同一份 Expo Web 打包可部署 `/room/[code]` 讓未裝 App 的室友直接用手機瀏覽器加入投票。**嚴禁**引入 `@react-native-firebase/*` 原生模組以免破壞 Expo Go 相容性。
+* **ADR-02（F30 路段人流避塞）**：MVP-1 採 **雲科時段尖峰權重模型**（於種子資料標記 `12:00–12:35` 等高擁擠時段）。理由：Google Places API（含 Places API New）官方不提供 Popular Times 或即時人流欄位，且爬蟲違反服務條款。
+
+## 5. 既有資產與設計 SSOT (Knowledge & Design Pointers)
 - **領域研究筆記**：`C:/Users/leoja/project/Obsidian Knowledge base/02-Areas/Coursework/設計市場學/簡報概念彙整_外食日常的集體癱瘓.md`
 - **Figma 雲端檔案**：`b11212044's team / What2Eat UI`（已透過 `figma_figma` MCP 雙向打通）
   - `🎨 Exploration`：設計師發散與 AI 初稿塗鴉區
-  - `🚀 Ready for Dev`：唯一正式開發交付區（需具備 Auto Layout 與 4 種狀態）
+  - `🚀 Ready for Dev`：唯一正式開發交付區（需具備 Auto Layout 與正常／Loading／Empty／Overflow 4 態）
   - `📦 Design Tokens`：3 級 Token 變數階層（Global ➔ Semantic ➔ Component）與 8pt 間距系統
 - **組員實戰與視覺指南**：`C:/Users/leoja/project/repos/What2Eat/DESIGNER_GUIDE.html`
-- **設計標竿**：Apple Design Award 獲獎作品《Crouton》（留白與高效率互動）、Mobbin 真實生產卡片。
+- **視覺與工程守門**：`C:/Users/leoja/project/repos/What2Eat/DESIGN_REVIEW_CHECKLIST.md`
 
-## 3. 客戶端專案目錄拓撲與 4 大基礎封裝組件 (Design System Architecture)
-
-### 3.1 專案目錄分層拓撲 (Separation of Concerns)
+## 6. 專案目錄拓撲與 4 大基礎防呆積木
 ```text
 What2Eat/
 ├── src/
-│   ├── components/            # UI 視圖層
-│   │   ├── primitives/        # 【4大基礎封裝積木】(AppScreen, AppText, AppButton, AppCard)
-│   │   └── composite/         # 複合業務組件 (RestaurantCard, ScapegoatWheel)
-│   ├── screens/               # 【完整頁面容器】(HomeScreen, DecisionScreen, ResultScreen)
-│   ├── navigation/            # 【路由架構】React Navigation (Native Stack, types.ts)
-│   ├── store/                 # 【全域狀態】Zustand (useFoodStore.ts 抽籤/歷史持久化)
-│   ├── theme/                 # 【設計變數實作】(colors.ts, spacing.ts 支援深淺色)
-│   ├── types/                 # 【資料契約 SSOT】(restaurant.dto.ts)
-│   ├── hooks/                 # 【業務邏輯與演算法】(useDecisionEngine, useLocation)
-│   └── api/                   # 【資料源隔離】(mockRestaurants.ts 雲科 15 筆美食種子庫)
-├── tests/                     # 自動化驗證 (單元測試與型別檢查)
-├── AGENTS.md                  # 專案領域守護憲法 (<= 50 行)
-├── CONTEXT.md                 # 30 秒交接暫存器 (<= 60 行)
-└── SPEC.md                    # 本系統規格藍圖
+│   ├── components/primitives/ # 【4大基礎積木】(AppScreen, AppText, AppButton, AppCard)
+│   ├── components/composite/  # 複合業務組件 (RestaurantCard, ScapegoatWheel, FilterDrawer)
+│   ├── screens/               # 完整頁面容器 (HomeScreen, FilterScreen, DecisionScreen, ResultScreen)
+│   ├── navigation/            # React Navigation (Native Stack, types.ts)
+│   ├── store/                 # Zustand (本地偏好、封印/防膩紀錄與房間狀態)
+│   ├── theme/                 # colors.ts, spacing.ts (Light / Dark Semantic Tokens)
+│   ├── types/                 # restaurant.dto.ts (全專案資料契約 SSOT)
+│   ├── hooks/                 # 業務邏輯與決策引擎 (useDecisionEngine, useLocation)
+│   └── api/                   # 資料源隔離 (mockRestaurants.ts 25~30 筆雲科種子庫 + M2 Firestore)
+├── tests/                     # 自動化驗證 (Python 守門測試 + TS 引擎單元測試)
+└── scripts/check_guardrails.py
 ```
+1. **`AppScreen`**：自動包裹 `SafeAreaView`、`KeyboardAvoidingView`、`ScrollView` 與 Android `BackHandler`。
+2. **`AppText`**：自動注入 `includeFontPadding: false` 與 `textAlignVertical: 'center'`，消除 Android 中文字偏心。
+3. **`AppButton`**：內建 `hitSlop` 確保觸控熱區 $\ge 44\text{ px}$ 與點擊回饋。
+4. **`AppCard`**：打包 iOS `shadow*` 與 Android `elevation`，避免圓角裁切失真。
 
-### 3.2 4 大基礎防呆積木（`src/components/primitives/`）
-為杜絕後續 Agent 裸寫組件產生跨端 Bug，系統建立 4 大基礎防呆積木：
-1. **`AppScreen`**：自動包裹 `SafeAreaView`、`KeyboardAvoidingView`（`Platform.OS` 自動分流 padding/height）、`ScrollView` 與 `BackHandler`。
-2. **`AppText`**：自動注入 `includeFontPadding: false` 與 `textAlignVertical: 'center'`，徹底根除 Android 中文字體偏心與裁切。
-3. **`AppButton` / `AppPressable`**：強制內建 `hitSlop` 確保觸控熱區 $\ge 44 \sim 48\text{ px}$，自動提供原生點擊反饋。
-4. **`AppCard`**：自動打包 iOS 模糊陰影（`shadow*`）與 Android `elevation: 4`，配置顯式背景色避免圓角裁切失真。
+## 7. 跨平台包容性設計與資料契約 SSOT (`src/types/restaurant.dto.ts`)
+- **返回導航**：所有彈窗與子頁顯式放置 `✕` 或 `<`；Android 統一由 `AppScreen` 接管 `BackHandler`。
+- **定位軟提示**：禁止冷啟動強索權限；拒絕時降級為選取雲科教學館或校區地標（`F29/F4`）。
+- **外部地圖與分享**：使用 `https://www.google.com/maps/search/?api=1&query=餐廳名稱`；房號分享採 `Share.share()` 搭配一鍵複製保底。
 
-## 4. 跨平台包容性設計與雙端行為分流 (Platform Parity Matrix)
-1. **返回導航 (Back Navigation)**：
-   - UI 端：所有彈窗與子視圖左上角/右上角一律繪製顯式關閉圖示 (`✕` / `<`)。
-   - 代碼端：`AppScreen` 統一監聽 Android 原生 `BackHandler`。
-2. **定位權限軟提示 (GPS Soft Ask & Fallback)**：
-   - 禁止冷啟動強索權限。在首頁彈出自製軟提示說明「為計算步行 5 分鐘美食需要定位」。
-   - 若使用者拒絕，介面優雅降級為「手動選擇校區/地標（如：雲科大校門口、大禮堂、宿舍區）」。
-3. **外部地圖呼叫 (Deep Linking)**：
-   - 統一使用通用規格 `https://www.google.com/maps/search/?api=1&query=餐廳名稱`，雙端自動調度原生 Google Maps 或 Apple Maps。
-4. **房間分享 (Share Sheet)**：
-   - 調用系統原生 `Share.share()`，介面同步提供「📋 一鍵複製房號」保底按鈕。
-
-## 5. 第一版資料模型契約 (Data Contract - Restaurant Card)
 ```typescript
 export interface RestaurantCardDTO {
   id: string;
-  name: string;             // 店名 (預留 4~15 字空間)
-  walkingTimeMinutes: number;// 預估步行時間 (例如: 5 -> 顯示 "🚶 5 分鐘")
-  priceRange: '$' | '$$' | '$$$'; // 價格區間 ($: 100內, $$: 100~200)
-  rating: number;           // Google 評分 (例如: 4.4)
-  reviewCount: number;      // 評論數 (例如: 120)
-  tags: string[];           // 情境標籤 1~2 個 (例如: ["免排隊", "冷氣開放"])
-  imageUrl: string;         // 主圖 URL (標準 16:9 比例容器)
+  name: string;                    // 店名 (預留 4~15 字空間)
+  walkingTimeMinutes: number;      // 預估步行時間
+  priceRange: '$' | '$$' | '$$$';  // 價格區間
+  priceMinTwd: number;
+  priceMaxTwd: number;
+  rating: number;
+  reviewCount: number;
+  tags: string[];                  // 情境標籤 1~2 個
+  categories: FoodCategory[];      // F2 反向否決用
+  dietaryTags: DietaryTag[];       // vegetarian | low_fat | gluten_free
+  openWindows: OpeningWindow[];    // F20 營業時段檢查
+  peakCrowdSlots: PeakCrowdSlot[]; // F30 雲科尖峰擁擠權重
+  avgDiningMinutes: number;        // F21 剩餘午休反推
+  deliverySupported: boolean;      // F28 外送/外帶出口
+  imageUrl: string;                // 標準 16:9 主圖
+  mealPhotoUrl?: string;           // F19 盲圖選餐用純餐點照
+  sensoryProfile: SensoryProfile;  // F17 體感三維度 (1~5)
   latitude: number;
   longitude: number;
 }
