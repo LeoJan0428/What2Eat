@@ -1,0 +1,133 @@
+import {
+  buildGoogleMapsUrl,
+  fetchOsmNearbyRestaurants,
+  HybridRestaurantProvider,
+  searchLocationsByQuery,
+} from '../src/api';
+import { inferOsmRestaurantMetadata, YUNTECH_CENTER } from '../src/engine';
+import type { GeoPoint } from '../src/types/restaurant.dto';
+
+const TAIPEI_STATION: GeoPoint = {
+  latitude: 25.0478,
+  longitude: 121.517,
+  label: '台北車站',
+};
+
+describe('OSM 免費資料源推斷與轉換 (osmProvider)', () => {
+  it('從中文店名與 OSM tags 正確推斷料理菜系與飲食標籤', () => {
+    const ramenMeta = inferOsmRestaurantMetadata('一蘭博多豚骨拉麵', {
+      amenity: 'restaurant',
+      cuisine: 'ramen',
+    });
+    expect(ramenMeta.cuisines).toContain('japanese');
+    expect(ramenMeta.categories).toContain('noodle');
+
+    const veganMeta = inferOsmRestaurantMetadata('淨心健康蔬食便當', {
+      amenity: 'fast_food',
+      'diet:vegetarian': 'yes',
+    });
+    expect(veganMeta.dietaryTags).toContain('vegetarian');
+    expect(veganMeta.dietaryTags).toContain('low_fat');
+  });
+
+  it('fetchOsmNearbyRestaurants 解析 Overpass 回應並誠實留空 rating 與 imageUrl', async () => {
+    const mockFetch: typeof fetch = async () =>
+      ({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          elements: [
+            {
+              type: 'node',
+              id: 1001,
+              lat: 25.048,
+              lon: 121.5175,
+              tags: {
+                name: '北車泰式酸辣河粉',
+                amenity: 'restaurant',
+                cuisine: 'thai',
+              },
+            },
+          ],
+        }),
+      }) as Response;
+
+    const list = await fetchOsmNearbyRestaurants(TAIPEI_STATION, 1000, mockFetch);
+    expect(list).toHaveLength(1);
+    expect(list[0].dataSource).toBe('osm');
+    expect(list[0].dietaryConfidence).toBe('estimated');
+    expect(list[0].rating).toBeNull();
+    expect(list[0].imageUrl).toBeNull();
+    expect(list[0].cuisines).toContain('southeast_asian');
+    expect(list[0].isSpicy).toBe(true);
+  });
+
+  it('searchLocationsByQuery 解析 Nominatim 地址清單與編碼 Google Maps 連結', async () => {
+    const mockFetch: typeof fetch = async () =>
+      ({
+        ok: true,
+        status: 200,
+        json: async () => [
+          {
+            lat: '25.0478',
+            lon: '121.5170',
+            display_name: '臺北車站, 中正區, 臺北市, 台灣',
+          },
+        ],
+      }) as Response;
+
+    const places = await searchLocationsByQuery('台北車站', mockFetch);
+    expect(places).toHaveLength(1);
+    expect(places[0].label).toBe('臺北車站');
+
+    const mapsUrl = buildGoogleMapsUrl({
+      name: '北車泰式酸辣河粉',
+      latitude: 25.048,
+      longitude: 121.5175,
+    });
+    expect(mapsUrl).toContain('https://www.google.com/maps/search/?api=1&query=');
+    expect(mapsUrl).toContain(encodeURIComponent('北車泰式酸辣河粉'));
+  });
+});
+
+describe('HybridRestaurantProvider 混合分流與地理格快取', () => {
+  it('雲科周邊座標回傳精裝示範庫且不呼叫 OSM', async () => {
+    let osmCalled = 0;
+    const provider = new HybridRestaurantProvider({
+      osmFetcher: async () => {
+        osmCalled += 1;
+        return [];
+      },
+    });
+
+    const result = await provider.fetchNearbyWithStatus(YUNTECH_CENTER);
+    expect(result.source).toBe('curated');
+    expect(result.restaurants.length).toBeGreaterThanOrEqual(25);
+    expect(osmCalled).toBe(0);
+  });
+
+  it('外縣市座標呼叫 OSM 並於同地理格命中快取', async () => {
+    let osmCalled = 0;
+    let fakeNow = 1_000_000;
+    const provider = new HybridRestaurantProvider({
+      nowFn: () => fakeNow,
+      cacheTtlMs: 60_000,
+      osmFetcher: async () => {
+        osmCalled += 1;
+        return [];
+      },
+    });
+
+    const first = await provider.fetchNearbyWithStatus(TAIPEI_STATION, 1200);
+    expect(first.source).toBe('osm');
+    expect(osmCalled).toBe(1);
+
+    fakeNow += 10_000;
+    const second = await provider.fetchNearbyWithStatus(
+      { latitude: 25.0481, longitude: 121.5172, label: '附近' },
+      1200,
+    );
+    expect(second.source).toBe('cache');
+    expect(osmCalled).toBe(1);
+  });
+});
