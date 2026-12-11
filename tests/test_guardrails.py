@@ -117,6 +117,34 @@ class GuardrailTests(unittest.TestCase):
             self.assertTrue(any("AGENTS.md:51:" in v for v in violations), violations)
             self.assertTrue(any("CONTEXT.md:61:" in v for v in violations), violations)
 
+    def test_detects_engine_react_native_import(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._create_base_repo(root)
+            engine_dir = root / "src" / "engine"
+            engine_dir.mkdir(parents=True, exist_ok=True)
+            (engine_dir / "filter.ts").write_text(
+                "import { Platform } from 'react-native';\nexport const os = Platform.OS;\n",
+                encoding="utf-8",
+            )
+
+            violations = run_guardrails(root)
+            self.assertEqual(len(violations), 1, violations)
+            self.assertIn("[ENGINE_LAYER_ISOLATION]", violations[0])
+            self.assertIn("src/engine/filter.ts:1:", violations[0])
+
+    def test_detects_file_line_limit_overflow(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._create_base_repo(root)
+            long_file = root / "src" / "longModule.ts"
+            long_file.write_text("\n".join(["export const x = 1;"] * 601), encoding="utf-8")
+
+            violations = run_guardrails(root)
+            self.assertEqual(len(violations), 1, violations)
+            self.assertIn("[MAX_FILE_LINES]", violations[0])
+            self.assertIn("src/longModule.ts:601:", violations[0])
+
 
 if __name__ == "__main__":
     unittest.main()

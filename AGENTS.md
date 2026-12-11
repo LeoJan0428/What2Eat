@@ -11,7 +11,7 @@
 - **決策減法與抗過載 (Anti-Choice-Overload)**：核心推薦邏輯嚴禁無限制條目瀑布流；單次推薦或投票選項嚴格鎖定於 3~5 家餐廳，堅決貫徹減法選擇架構。
 - **無狀態匿名盲選 (Anonymous Consensus)**：群體決策模組必須採用去中心化匿名投票機制，禁止在結果揭露前洩漏任一參與者投票細節以防社交避責破功。
 - **資料隔離與地理快取**：餐廳資料源（Google Places / 本地種子）必須具備本地隔離儲存與經緯度快取，嚴禁於即時請求中無限制輪詢外部收費 API。
-- **架構正交分層**：業務決策引擎（決策輪盤、共識演算法、推薦啟發式）必須與展示層（React Native / Web / UI）解耦，禁止在 View 層混雜推薦計算。
+- **架構正交分層**：業務決策引擎（決策輪盤、共識演算法、推薦啟發式）必須收斂於 `src/engine/`（嚴禁 import `react` / `react-native` / `expo`），與展示層完全解耦。
 - **雙向契約交付守門 (Design-Dev Contract Gate)**：Agent 實作 UI 畫面時，MUST 僅以 Figma「🚀 Ready for Dev」之定稿節點為唯一事實來源（調用 figma_figma MCP 之 get_design_context），且 MUST 於轉譯前核對畫面欄位是否符合 SPEC.md 之 `RestaurantCardDTO` 與 4 態邊界（Loading/Empty/Error/Overflow），NEVER 依據「🎨 Exploration」草稿實作或盲目照抄未定義之虛構欄位。
 - **TypeScript 嚴格型別守門 (Strict Typing SSOT)**：全專案嚴禁使用 `any` 逃避型別檢查；所有餐廳資料流 MUST 依據 SPEC.md 定案之 `RestaurantCardDTO` 建立強型別契約。
 - **反 AI 味與雙層視覺守門 (Design Review Gate)**：所有 UI 變更 MUST 通過 `DESIGN_REVIEW_CHECKLIST.md` 之 Layer 1（反 AI 味與減法檢視）與 Layer 2 全部 P0 阻斷項始得合併 PR。
@@ -20,6 +20,6 @@
 ```powershell
 python scripts/check_guardrails.py
 python -m unittest discover -s tests -p "test_*.py" -v
-# 專案初始化 package.json 後同步執行：
 npx tsc --noEmit
+npm test -- --watchAll=false
 ```

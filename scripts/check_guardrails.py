@@ -34,6 +34,11 @@ RN_IMPORT_RE = re.compile(
 HARDCODED_HEX_RE = re.compile(
     r"(['\"])#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\1"
 )
+ENGINE_FORBIDDEN_IMPORT_RE = re.compile(
+    r"(?:import\s+[\s\S]*?\sfrom\s+|require\s*\(\s*)['\"](react|react-native|expo|expo-[^'\"]+|react-native-[^'\"]+)['\"]"
+)
+
+MAX_SRC_FILE_LINES = 600
 
 GOVERNANCE_LIMITS = {
     "AGENTS.md": 50,
@@ -215,6 +220,34 @@ def check_governance_line_limits(root: Path) -> list[str]:
     return violations
 
 
+def check_engine_layer_isolation(root: Path) -> list[str]:
+    """Rule 5: Forbid React/RN/Expo imports inside pure domain directory src/engine/."""
+    violations: list[str] = []
+    for file_path in _collect_ts_files(root, ("src/engine",)):
+        content = file_path.read_text(encoding="utf-8")
+        cleaned = strip_comments(content)
+        rel = file_path.relative_to(root).as_posix()
+        for match in ENGINE_FORBIDDEN_IMPORT_RE.finditer(cleaned):
+            line = _line_number(cleaned, match.start())
+            violations.append(
+                f"[ENGINE_LAYER_ISOLATION] {rel}:{line}: Pure engine file must not import UI framework '{match.group(1)}'"
+            )
+    return violations
+
+
+def check_max_file_lines(root: Path, max_lines: int = MAX_SRC_FILE_LINES) -> list[str]:
+    """Rule 6: Enforce single-file line ceiling under src/."""
+    violations: list[str] = []
+    for file_path in _collect_ts_files(root, ("src",)):
+        line_count = len(file_path.read_text(encoding="utf-8").splitlines())
+        if line_count > max_lines:
+            rel = file_path.relative_to(root).as_posix()
+            violations.append(
+                f"[MAX_FILE_LINES] {rel}:{line_count}: Exceeds maximum {max_lines} lines (found {line_count})"
+            )
+    return violations
+
+
 def run_guardrails(root: Path) -> list[str]:
     """Run all What2Eat static guardrails and return violation messages."""
     violations: list[str] = []
@@ -222,6 +255,8 @@ def run_guardrails(root: Path) -> list[str]:
     violations.extend(check_primitive_wrappers(root))
     violations.extend(check_no_hardcoded_hex(root))
     violations.extend(check_governance_line_limits(root))
+    violations.extend(check_engine_layer_isolation(root))
+    violations.extend(check_max_file_lines(root))
     return violations
 
 

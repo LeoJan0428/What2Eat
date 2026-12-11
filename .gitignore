@@ -1,9 +1,14 @@
 __pycache__/
 *.pyc
 node_modules/
+package-lock.json
 .env
 .venv/
 dist/
 build/
+web-build/
+coverage/
+.expo/
+.expo-shared/
 *.log
 .DS_Store

@@ -6,15 +6,15 @@
 
 ## Milestone 1：核心單人日用版 (Active MVP-1)
 
-- [ ] **Ticket-001: 建立 Expo TypeScript 專案骨架與 4 大跨端基礎積木 (Primitives)**
+- [x] **Ticket-001: 建立 Expo TypeScript 專案骨架與 4 大跨端基礎積木 (Primitives)**
   - **Given**: 本地環境具備 Node.js LTS 與 npm
   - **When**: 初始化 Expo TypeScript（含 Expo Web 支援），安裝 `react-native-screens`, `react-native-safe-area-context` 等基礎庫；於 `src/components/primitives/` 實作 `AppScreen`, `AppText`, `AppButton`, `AppCard`
   - **Then**: `npx tsc --noEmit` 與 `python scripts/check_guardrails.py` 通過，積木內建安全區避讓、Android `BackHandler`、中文字體防偏心與 $\ge 44\text{ px}$ 觸控熱區
 
 - [ ] **Ticket-002: 建立 25–30 筆雲科美食種子庫＋第一層篩選引擎＋單人決策邏輯**
-  - **Given**: 定案之 `RestaurantCardDTO`、`FilterCriteria` 與 `FilterResult`（[src/types/restaurant.dto.ts](./src/types/restaurant.dto.ts)）
-  - **When**: 於 `src/api/mockRestaurants.ts` 建立 25–30 筆涵蓋素食／減脂／無麩質、價格區間、館別座標與時段尖峰權重（`F29/F30`）的雲科周邊店家；於 `src/hooks/` 實作第一層硬過濾＋軟加權保底引擎，以及 `F5` 二選一、`F7` 輪盤、`F8` Top 3 核心演算法
-  - **Then**: 單元測試覆蓋硬過濾（飲食禁忌／公休／封印）、軟放寬保底 3–5 家與二選一收斂邏輯，型別與靜態守門全數通過
+  - **Given**: 定案之 `RestaurantCardDTO`、`FilterCriteria`、`FilterResult`（[src/types/restaurant.dto.ts](./src/types/restaurant.dto.ts)）與 [SPEC.md](./SPEC.md) §8 計分／放寬公式
+  - **When**: 於 `src/api/mockRestaurants.ts` 建立 25–30 筆涵蓋素食／減脂／無麩質、價格區間、館別座標與時段尖峰權重（`F29/F30`）的雲科周邊店家；於純演算法層 `src/engine/`（零 React/RN 依賴）實作第一層硬過濾＋軟加權保底引擎與 `F5/F7/F8` 核心演算法，並於 `src/hooks/` 提供 React 轉接層
+  - **Then**: Jest 單元測試覆蓋硬過濾（飲食禁忌／公休／封印）、軟放寬保底 3–5 家與二選一收斂邏輯，`check_guardrails.py`（含 `ENGINE_LAYER_ISOLATION`）與 `tsc --noEmit` 全數通過
 
 - [ ] **Ticket-003: 設計組完成 MVP-1 核心 4 頁交付至 Figma `🚀 Ready for Dev`**
   - **Given**: 組員依 [DESIGNER_GUIDE.html](./DESIGNER_GUIDE.html) 與定案 4 步動線於 `🎨 Exploration` 發想
