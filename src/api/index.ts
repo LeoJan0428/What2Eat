@@ -1,5 +1,8 @@
 /**
- * 餐廳資料源隔離層 (API & Mock Seed Data)
- * 預置本地雲科大周邊美食種子資料集
+ * 餐廳資料源隔離層 (API & Hybrid Location Providers)
+ * 雲科周邊回傳精裝示範庫；全台任意座標透過免費 OSM Overpass API + 本地地理格快取查詢
  */
-export { };
+export * from './yuntechShowcase';
+export * from './mockRestaurants';
+export * from './osmProvider';
+export * from './restaurantProvider';

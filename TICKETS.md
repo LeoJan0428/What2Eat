@@ -11,14 +11,14 @@
   - **When**: 初始化 Expo TypeScript（含 Expo Web 支援），安裝 `react-native-screens`, `react-native-safe-area-context` 等基礎庫；於 `src/components/primitives/` 實作 `AppScreen`, `AppText`, `AppButton`, `AppCard`
   - **Then**: `npx tsc --noEmit` 與 `python scripts/check_guardrails.py` 通過，積木內建安全區避讓、Android `BackHandler`、中文字體防偏心與 $\ge 44\text{ px}$ 觸控熱區
 
-- [ ] **Ticket-002: 建立 25–30 筆雲科美食種子庫＋第一層篩選引擎＋單人決策邏輯**
-  - **Given**: 定案之 `RestaurantCardDTO`、`FilterCriteria`、`FilterResult`（[src/types/restaurant.dto.ts](./src/types/restaurant.dto.ts)）與 [SPEC.md](./SPEC.md) §8 計分／放寬公式
-  - **When**: 於 `src/api/mockRestaurants.ts` 建立 25–30 筆涵蓋素食／減脂／無麩質、價格區間、館別座標與時段尖峰權重（`F29/F30`）的雲科周邊店家；於純演算法層 `src/engine/`（零 React/RN 依賴）實作第一層硬過濾＋軟加權保底引擎與 `F5/F7/F8` 核心演算法，並於 `src/hooks/` 提供 React 轉接層
-  - **Then**: Jest 單元測試覆蓋硬過濾（飲食禁忌／公休／封印）、軟放寬保底 3–5 家與二選一收斂邏輯，`check_guardrails.py`（含 `ENGINE_LAYER_ISOLATION`）與 `tsc --noEmit` 全數通過
+- [x] **Ticket-002: 建立全地區混合資料源（OSM + 雲科精裝示範庫）＋ 擴充篩選引擎 ＋ 單人決策邏輯**
+  - **Given**: 定案之 `RestaurantCardDTO`、`FilterCriteria`、`FilterResult`（[src/types/restaurant.dto.ts](./src/types/restaurant.dto.ts)）與 [SPEC.md](./SPEC.md) ADR-02／§8 公式
+  - **When**: 於 `src/api/` 實作 `HybridRestaurantProvider`（任意地點走免費 OSM Overpass + Nominatim 地址搜尋與 500m 地理格快取；雲科周邊自動提供 28 家精裝示範庫 `yuntechShowcase.ts`）；於純演算法層 `src/engine/` 實作擴充篩選（9 大菜系、5 種飲食禁忌、環境機能、步行/騎車、辣度、餐期）與 `F5/F7/F8/F14` 決策邏輯，並於 `src/hooks/` 提供 `useDecisionEngine`
+  - **Then**: Jest 單元測試覆蓋地理換算、混合分流快取、硬過濾／軟放寬、二選一與反悔重抽，`check_guardrails.py`（含 `ENGINE_LAYER_ISOLATION`）與 `tsc --noEmit` 全數通過
 
 - [ ] **Ticket-003: 設計組完成 MVP-1 核心 4 頁交付至 Figma `🚀 Ready for Dev`**
   - **Given**: 組員依 [DESIGNER_GUIDE.html](./DESIGNER_GUIDE.html) 與定案 4 步動線於 `🎨 Exploration` 發想
-  - **When**: 完成 ① 首頁雙入口 ② 第一層快篩＋Top 3（含價格／減脂／素食／麩質抽屜） ③ 單人決策頁（二選一／輪盤） ④ 第三層結果頁（導航／反悔／封印／多出口），補齊 `✕`/`<` 返回鈕與正常／Loading／Empty／Overflow 4 態後以 `Shift + S` 交付至 `🚀 Ready for Dev`
+  - **When**: 完成 ① 首頁起點（GPS／搜尋任意地點）＋雙入口 ② 第一層快篩＋Top 3（含 9 大菜系／飲食禁忌／環境／交通抽屜） ③ 單人決策頁（二選一／輪盤） ④ 第三層結果頁（導航跳 Google Maps／反悔／封印／多出口），補齊 `✕`/`<` 返回鈕與正常／Loading／Empty／Overflow 4 態後以 `Shift + S` 交付至 `🚀 Ready for Dev`
   - **Then**: 通過 `DESIGN_REVIEW_CHECKLIST.md` Layer 1 反 AI 味檢視與 Layer 2 P0 檢查
 
 - [ ] **Ticket-004: 依據 Figma 定稿實作 Zustand 狀態機、導航與 M1 全流程組裝**
