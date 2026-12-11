@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>What2Eat - UI/UX 設計師實戰指南 (Designer Guide)</title>
+  <title>What2Eat - 零基礎 UI/UX 設計師實戰指南 (MVP-1)</title>
   <style>
     :root {
       --primary: #FF6B00;
@@ -18,8 +18,10 @@
       --code-text: #E2E8F0;
       --success: #10B981;
       --success-light: #ECFDF5;
+      --warn-bg: #FFFBEB;
+      --warn-border: #F59E0B;
+      --warn-text: #92400E;
       --figma-blue: #0D99FF;
-      --figma-canvas-bg: #1E1E1E;
     }
 
     * {
@@ -37,70 +39,66 @@
     }
 
     .container {
-      max-width: 900px;
+      max-width: 960px;
       margin: 0 auto;
     }
 
-    /* Header */
     header {
       background: linear-gradient(135deg, #FF6B00 0%, #FF8A3D 100%);
       color: white;
-      padding: 2.5rem 2rem;
+      padding: 2.25rem 2rem;
       border-radius: 16px;
       box-shadow: 0 10px 25px -5px rgba(255, 107, 0, 0.25);
-      margin-bottom: 2rem;
+      margin-bottom: 1.75rem;
     }
 
     .badge {
       display: inline-block;
       background: rgba(255, 255, 255, 0.2);
       color: white;
-      font-size: 0.8rem;
-      font-weight: 600;
-      padding: 4px 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 4px 12px;
       border-radius: 9999px;
       margin-bottom: 0.75rem;
       letter-spacing: 0.5px;
-      text-transform: uppercase;
     }
 
     h1 {
-      font-size: 2rem;
+      font-size: 1.95rem;
       font-weight: 800;
-      margin-bottom: 0.75rem;
-      letter-spacing: -0.5px;
+      margin-bottom: 0.65rem;
+      letter-spacing: -0.4px;
     }
 
     .subtitle {
-      font-size: 1.05rem;
-      opacity: 0.95;
-      max-width: 700px;
+      font-size: 1.02rem;
+      opacity: 0.96;
+      max-width: 760px;
       line-height: 1.6;
     }
 
-    /* Cards */
     .section-card {
       background: var(--card-bg);
       border-radius: 14px;
       padding: 1.75rem;
-      margin-bottom: 1.75rem;
+      margin-bottom: 1.6rem;
       border: 1px solid var(--border);
       box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.04);
     }
 
     .section-title {
-      font-size: 1.35rem;
+      font-size: 1.32rem;
       font-weight: 700;
       display: flex;
       align-items: center;
       gap: 0.6rem;
-      margin-bottom: 1.25rem;
+      margin-bottom: 1.15rem;
       color: var(--text-main);
       border-bottom: 2px solid var(--primary-light);
       padding-bottom: 0.6rem;
     }
 
-    /* Lists & Specs */
     ul {
       list-style-type: none;
       padding-left: 0;
@@ -108,29 +106,31 @@
 
     li {
       position: relative;
-      padding-left: 1.5rem;
-      margin-bottom: 0.75rem;
+      padding-left: 1.45rem;
+      margin-bottom: 0.65rem;
       color: var(--text-main);
+      font-size: 0.94rem;
     }
 
     li::before {
       content: "•";
       position: absolute;
-      left: 0.35rem;
+      left: 0.3rem;
       color: var(--primary);
       font-weight: bold;
-      font-size: 1.2rem;
-      line-height: 1.2;
+      font-size: 1.15rem;
+      line-height: 1.25;
     }
 
     .callout {
       background-color: var(--primary-light);
       border-left: 4px solid var(--primary);
-      padding: 1rem 1.25rem;
+      padding: 1rem 1.2rem;
       border-radius: 8px;
-      margin: 1.25rem 0;
-      font-size: 0.95rem;
+      margin: 1.1rem 0;
+      font-size: 0.92rem;
       color: #9A3412;
+      line-height: 1.6;
     }
 
     .callout-success {
@@ -139,41 +139,117 @@
       color: #065F46;
     }
 
-    /* Code & Prompt Box */
+    .callout-warn {
+      background-color: var(--warn-bg);
+      border-left: 4px solid var(--warn-border);
+      color: var(--warn-text);
+    }
+
+    .callout-info {
+      background-color: #EFF6FF;
+      border-left: 4px solid #3B82F6;
+      color: #1E40AF;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1rem;
+      margin: 1rem 0;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+      margin: 1rem 0;
+    }
+
+    .page-card,
+    .screen-spec-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.15rem;
+    }
+
+    .screen-spec-card {
+      border-top: 3px solid var(--primary);
+    }
+
+    .screen-badge {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: var(--primary-light);
+      color: var(--primary-dark);
+      padding: 2px 8px;
+      border-radius: 4px;
+      margin-bottom: 0.45rem;
+    }
+
+    .page-card-title,
+    .screen-spec-title {
+      font-weight: 700;
+      font-size: 1.03rem;
+      margin-bottom: 0.45rem;
+      color: var(--text-main);
+    }
+
+    .page-card p,
+    .screen-spec-card p {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      line-height: 1.55;
+    }
+
+    .chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 0.5rem;
+    }
+
+    .chip {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-size: 0.78rem;
+      color: var(--text-main);
+    }
+
     .prompt-box {
       background: var(--code-bg);
       border-radius: 12px;
-      padding: 1.25rem;
-      margin: 1rem 0;
-      position: relative;
+      padding: 1.05rem 1.2rem;
+      margin: 0.9rem 0;
     }
 
     .prompt-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 0.75rem;
+      gap: 0.75rem;
+      margin-bottom: 0.65rem;
+      flex-wrap: wrap;
     }
 
     .prompt-title {
-      color: #94A3B8;
-      font-size: 0.85rem;
-      font-family: monospace;
-      font-weight: 600;
+      color: #FDBA74;
+      font-size: 0.86rem;
+      font-weight: 700;
     }
 
     .copy-btn {
       background: var(--primary);
       color: white;
       border: none;
-      padding: 6px 14px;
-      font-size: 0.85rem;
+      padding: 6px 13px;
+      font-size: 0.82rem;
       border-radius: 6px;
       font-weight: 600;
       cursor: pointer;
-      display: flex;
-      align-items: center;
-      gap: 6px;
       transition: background 0.2s;
     }
 
@@ -188,52 +264,20 @@
     pre {
       color: var(--code-text);
       font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, Courier, monospace;
-      font-size: 0.92rem;
+      font-size: 0.86rem;
       white-space: pre-wrap;
       word-break: break-word;
-      line-height: 1.6;
+      line-height: 1.55;
     }
 
-    /* Grid for Pages */
-    .page-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-      gap: 1rem;
-      margin-top: 1rem;
-    }
-
-    .page-card {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 1.25rem;
-    }
-
-    .page-card-title {
-      font-weight: 700;
-      font-size: 1.05rem;
-      margin-bottom: 0.5rem;
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-    }
-
-    .page-card p {
-      font-size: 0.9rem;
-      color: var(--text-muted);
-      line-height: 1.5;
-    }
-
-    /* Step items */
     .step-list {
-      counter-reset: step-counter;
-      margin-top: 1rem;
+      margin-top: 0.9rem;
     }
 
     .step-item {
       display: flex;
-      gap: 1rem;
-      margin-bottom: 1.25rem;
+      gap: 0.95rem;
+      margin-bottom: 1rem;
       align-items: flex-start;
     }
 
@@ -247,7 +291,7 @@
       align-items: center;
       justify-content: center;
       font-weight: 700;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       flex-shrink: 0;
       margin-top: 2px;
     }
@@ -255,23 +299,21 @@
     .step-content strong {
       display: block;
       color: var(--text-main);
-      font-size: 0.98rem;
-      margin-bottom: 0.25rem;
+      font-size: 0.96rem;
+      margin-bottom: 0.2rem;
     }
 
     .step-content p {
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       color: var(--text-muted);
     }
 
-    /* ===================================================
-       Figma Canvas Simulator (Section 4 Visual Component)
-       =================================================== */
+    /* Figma Canvas Simulator */
     .figma-canvas-viewport {
       background: #18191B;
       border-radius: 16px;
-      padding: 1.5rem;
-      margin: 1.5rem 0;
+      padding: 1.25rem;
+      margin: 1.25rem 0;
       box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.5);
       background-image: radial-gradient(#2C2E33 1.5px, transparent 1.5px);
       background-size: 20px 20px;
@@ -283,17 +325,16 @@
       border: 2px dashed #0D99FF;
       border-radius: 14px;
       background: rgba(13, 153, 255, 0.04);
-      padding: 1.25rem;
-      min-width: 680px;
-      position: relative;
+      padding: 1.15rem;
+      min-width: 780px;
     }
 
     .figma-section-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 1.25rem;
-      padding-bottom: 0.75rem;
+      margin-bottom: 1rem;
+      padding-bottom: 0.65rem;
       border-bottom: 1px solid rgba(255, 255, 255, 0.1);
     }
 
@@ -306,20 +347,16 @@
     .section-pill {
       background: #0D99FF;
       color: white;
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       font-weight: 700;
       padding: 4px 10px;
       border-radius: 6px;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      letter-spacing: 0.3px;
     }
 
     .section-name {
       color: #F1F5F9;
       font-weight: 700;
-      font-size: 0.95rem;
+      font-size: 0.92rem;
     }
 
     .ready-badge {
@@ -329,31 +366,18 @@
       font-weight: 700;
       padding: 4px 10px;
       border-radius: 9999px;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);
     }
 
-    .ready-badge::before {
-      content: "";
-      width: 6px;
-      height: 6px;
-      background: white;
-      border-radius: 50%;
-    }
-
-    /* Flow Axis Banner */
     .axis-banner-x {
       background: rgba(255, 255, 255, 0.06);
       border-radius: 8px;
       padding: 0.5rem 0.85rem;
-      margin-bottom: 1.25rem;
+      margin-bottom: 1rem;
       display: flex;
       align-items: center;
       justify-content: space-between;
       color: #94A3B8;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       border-left: 3px solid #38BDF8;
     }
 
@@ -361,97 +385,64 @@
       color: #E2E8F0;
     }
 
-    /* Steps Flow Row */
     .steps-flow-row {
       display: flex;
       align-items: flex-start;
-      gap: 1.25rem;
+      gap: 0.65rem;
     }
 
     .step-column {
       flex: 1;
       display: flex;
       flex-direction: column;
-      gap: 0.85rem;
+      gap: 0.7rem;
+      min-width: 155px;
     }
 
     .step-col-header {
       background: #27272A;
       color: #E4E4E7;
-      padding: 6px 10px;
+      padding: 5px 8px;
       border-radius: 6px;
-      font-size: 0.82rem;
+      font-size: 0.78rem;
       font-weight: 700;
       text-align: center;
       border: 1px solid #3F3F46;
     }
 
-    /* State Mockup Frames */
     .state-frame {
       background: #24262B;
       border-radius: 10px;
-      padding: 0.85rem;
+      padding: 0.7rem;
       border: 1px solid #3A3D45;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
-      transition: transform 0.2s, border-color 0.2s;
-    }
-
-    .state-frame:hover {
-      border-color: #60A5FA;
-      transform: translateY(-2px);
-    }
-
-    .state-frame-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 0.5rem;
     }
 
     .state-label {
-      font-size: 0.75rem;
+      font-size: 0.7rem;
       font-weight: 700;
-      padding: 2px 8px;
+      padding: 2px 7px;
       border-radius: 4px;
       display: inline-block;
+      margin-bottom: 0.45rem;
     }
 
-    .state-label.default {
-      background: rgba(16, 185, 129, 0.15);
-      color: #34D399;
-      border: 1px solid rgba(16, 185, 129, 0.3);
-    }
-
-    .state-label.loading {
-      background: rgba(245, 158, 11, 0.15);
-      color: #FBBF24;
-      border: 1px solid rgba(245, 158, 11, 0.3);
-    }
-
-    .state-label.empty {
-      background: rgba(148, 163, 184, 0.15);
-      color: #CBD5E1;
-      border: 1px solid rgba(148, 163, 184, 0.3);
-    }
-
-    .state-label.overflow {
-      background: rgba(239, 68, 68, 0.15);
-      color: #F87171;
-      border: 1px solid rgba(239, 68, 68, 0.3);
-    }
+    .state-label.default { background: rgba(16, 185, 129, 0.15); color: #34D399; border: 1px solid rgba(16, 185, 129, 0.3); }
+    .state-label.loading { background: rgba(245, 158, 11, 0.15); color: #FBBF24; border: 1px solid rgba(245, 158, 11, 0.3); }
+    .state-label.empty { background: rgba(148, 163, 184, 0.15); color: #CBD5E1; border: 1px solid rgba(148, 163, 184, 0.3); }
+    .state-label.overflow { background: rgba(239, 68, 68, 0.15); color: #F87171; border: 1px solid rgba(239, 68, 68, 0.3); }
 
     .phone-mini-preview {
       background: #18191C;
       border-radius: 6px;
-      padding: 8px;
+      padding: 7px;
       border: 1px solid #2F323A;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 5px;
     }
 
     .mini-bar {
-      height: 6px;
+      height: 5px;
       border-radius: 3px;
       background: #3B3F4A;
     }
@@ -459,17 +450,17 @@
     .mini-card-block {
       background: #2D3039;
       border-radius: 4px;
-      padding: 8px 6px;
+      padding: 6px;
       display: flex;
       flex-direction: column;
       gap: 4px;
     }
 
     .mini-btn {
-      height: 14px;
+      height: 15px;
       background: var(--primary);
       border-radius: 3px;
-      margin-top: 4px;
+      margin-top: 2px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -478,72 +469,61 @@
       font-weight: 700;
     }
 
-    /* Flow Connector Arrow */
     .flow-connector {
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding-top: 50px;
+      padding-top: 56px;
       color: #38BDF8;
-      font-size: 0.72rem;
-      font-weight: 600;
-      gap: 4px;
+      font-size: 0.75rem;
+      font-weight: 700;
       flex-shrink: 0;
     }
 
-    .connector-line {
-      display: flex;
-      align-items: center;
-      gap: 2px;
-      color: #0D99FF;
-    }
-
-    /* Delivery Rules List */
     .delivery-rule-box {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 1rem;
-      margin: 1.25rem 0;
+      gap: 0.9rem;
+      margin: 1rem 0;
     }
 
     .delivery-rule-card {
-      background: #F8FAFC;
+      background: var(--bg);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 1rem;
+      padding: 0.95rem;
     }
 
     .rule-tag {
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       font-weight: 700;
       color: var(--primary);
       background: var(--primary-light);
       padding: 2px 8px;
       border-radius: 4px;
       display: inline-block;
-      margin-bottom: 0.5rem;
+      margin-bottom: 0.4rem;
     }
 
     .delivery-rule-card strong {
       display: block;
       color: var(--text-main);
-      font-size: 0.95rem;
-      margin-bottom: 0.35rem;
+      font-size: 0.92rem;
+      margin-bottom: 0.3rem;
     }
 
     .delivery-rule-card p {
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       color: var(--text-muted);
       line-height: 1.5;
     }
 
-    /* State Legend Grid */
     .legend-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
       gap: 0.85rem;
-      margin-top: 1rem;
+      margin-top: 0.85rem;
     }
 
     .legend-card {
@@ -556,10 +536,7 @@
     .legend-card-title {
       font-weight: 700;
       font-size: 0.88rem;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      margin-bottom: 0.35rem;
+      margin-bottom: 0.3rem;
     }
 
     .legend-card p {
@@ -568,11 +545,10 @@
       line-height: 1.45;
     }
 
-    /* Cheatsheet Grid */
     .cheatsheet-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 1rem;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 0.9rem;
       margin-top: 1rem;
     }
 
@@ -580,15 +556,9 @@
       background: #18191B;
       border: 1px solid #3A3D45;
       border-radius: 10px;
-      padding: 1.15rem 0.85rem;
+      padding: 1rem 0.75rem;
       text-align: center;
       color: #E2E8F0;
-      transition: transform 0.2s, border-color 0.2s;
-    }
-
-    .cheat-card:hover {
-      border-color: #38BDF8;
-      transform: translateY(-2px);
     }
 
     .cheat-key {
@@ -596,63 +566,50 @@
       background: #27272A;
       color: #38BDF8;
       font-family: monospace;
-      font-size: 1.15rem;
+      font-size: 1.05rem;
       font-weight: 800;
-      padding: 4px 14px;
+      padding: 4px 12px;
       border-radius: 6px;
       border: 1px solid #52525B;
-      box-shadow: 0 2px 0 #52525B;
-      margin-bottom: 0.6rem;
+      margin-bottom: 0.5rem;
     }
 
     .cheat-title {
       font-weight: 700;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       color: #F1F5F9;
-      margin-bottom: 0.25rem;
+      margin-bottom: 0.2rem;
     }
 
     .cheat-desc {
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       color: #94A3B8;
       line-height: 1.4;
     }
 
     footer {
       text-align: center;
-      padding: 2rem 0 1rem;
+      padding: 1.75rem 0 1rem;
       color: var(--text-muted);
       font-size: 0.85rem;
     }
 
-    /* Theme Toggle Button */
     .theme-toggle-btn {
       position: fixed;
-      top: 1.25rem;
-      right: 1.25rem;
+      top: 1.15rem;
+      right: 1.15rem;
       z-index: 999;
-      background: rgba(255, 255, 255, 0.92);
+      background: rgba(255, 255, 255, 0.94);
       border: 1px solid var(--border);
-      padding: 8px 16px;
+      padding: 8px 15px;
       border-radius: 9999px;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       font-weight: 700;
       color: var(--text-main);
       cursor: pointer;
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      backdrop-filter: blur(10px);
-      transition: all 0.25s ease;
     }
 
-    .theme-toggle-btn:hover {
-      transform: scale(1.05);
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15);
-    }
-
-    /* Dark Mode Theme Variables & Overrides */
     body.dark-mode {
       --bg: #090D16;
       --card-bg: #131A2A;
@@ -661,490 +618,493 @@
       --border: #242F48;
       --primary-light: #1E293B;
       --success-light: #064E3B;
+      --warn-bg: #292011;
+      --warn-text: #FCD34D;
     }
 
     body.dark-mode .theme-toggle-btn {
-      background: rgba(30, 41, 59, 0.92);
+      background: rgba(30, 41, 59, 0.94);
       border-color: #38455F;
       color: #F8FAFC;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
-    }
-
-    body.dark-mode .section-card {
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
     }
 
     body.dark-mode .page-card,
+    body.dark-mode .screen-spec-card,
     body.dark-mode .delivery-rule-card,
     body.dark-mode .legend-card {
       background: #182236;
       border-color: #2D3A54;
     }
 
+    body.dark-mode .chip {
+      background: #0F172A;
+      border-color: #334155;
+      color: #E2E8F0;
+    }
+
     body.dark-mode .callout {
       background-color: #1E293B;
       color: #FDBA74;
-      border-left-color: #F97316;
     }
 
     body.dark-mode .callout-success {
       background-color: #064E3B;
       color: #A7F3D0;
-      border-left-color: #10B981;
     }
 
-    body.dark-mode .delivery-rule-card strong,
-    body.dark-mode .section-title {
-      color: #F8FAFC;
+    body.dark-mode .callout-info {
+      background-color: #172554;
+      color: #BFDBFE;
     }
 
-    body.dark-mode li {
-      color: #E2E8F0;
+    body.dark-mode .callout-warn {
+      background-color: #292011;
+      color: #FCD34D;
     }
 
-    /* Mobile Responsive Polish (RWD) */
     @media (max-width: 640px) {
-      body {
-        padding: 1rem 0.5rem;
-      }
-      header {
-        padding: 2rem 1.25rem 1.5rem;
-      }
-      h1 {
-        font-size: 1.6rem;
-      }
-      .theme-toggle-btn {
-        top: 0.75rem;
-        right: 0.75rem;
-        padding: 5px 12px;
-        font-size: 0.75rem;
-      }
-      .section-card {
-        padding: 1.25rem 1rem;
-      }
-      .figma-canvas-viewport {
-        padding: 1rem 0.75rem;
-      }
+      body { padding: 1rem 0.5rem; }
+      header { padding: 1.75rem 1.25rem; }
+      h1 { font-size: 1.5rem; }
+      .section-card { padding: 1.25rem 1rem; }
     }
   </style>
 </head>
 <body>
 
-  <!-- Floating Dark Mode Toggle -->
-  <button id="theme-toggle" class="theme-toggle-btn" onclick="toggleTheme()" title="切換深色/淺色模式">
+  <button id="theme-toggle" class="theme-toggle-btn" onclick="toggleTheme()">
     🌙 深色模式
   </button>
 
   <div class="container">
-    <!-- Header -->
     <header>
-      <span class="badge">UI/UX & Engineering Collaboration</span>
-      <h1>What2Eat 設計師實戰指南</h1>
+      <span class="badge">Ticket-003 ・ MVP-1 零基礎設計實戰指南</span>
+      <h1>What2Eat 設計師開工手冊（含 Figma &amp; Figma AI 教學）</h1>
       <p class="subtitle">
-        全權交由你們自由發想功能互動與視覺風格！本指南僅提供標準規格、AI 協作指引、分頁架構與畫布交付規範，助你們的設計 100% 完美轉化為程式碼。
+        沒用過 Figma 也沒問題！這份手冊把「目前第一版（MVP-1）只要畫哪 4 個畫面」、各畫面該放哪些新定案的篩選功能，以及怎麼用 Figma AI 自動生出手機介面，全部一步一步列好給你。
       </p>
     </header>
 
+    <!-- Section 0 -->
+    <div class="section-card">
+      <h2 class="section-title">👋 0. 零基礎 3 分鐘上手 Figma（沒用過也能立刻開始）</h2>
+
+      <div class="callout callout-info">
+        <strong>🎓 先領免費教育版（建議用學校信箱）：</strong><br>
+        1. 註冊登入 <a href="https://www.figma.com" target="_blank" style="color:inherit;font-weight:700;">figma.com</a>（可用學校 <code>.edu.tw</code> 信箱免費申請 <strong>Figma Education</strong>，會直接開通完整 AI 與專業版功能）。<br>
+        2. 登入後，左上角切進團隊空間 <strong><code>b11212044's team</code></strong> ➔ 點進 <strong><code>What2Eat</code></strong> 資料夾 ➔ 打開唯一設計檔 <strong><code>What2Eat UI</code></strong>（切勿畫在自己的 Drafts 裡）。
+      </div>
+
+      <div class="grid-3">
+        <div class="page-card">
+          <div class="page-card-title">1️⃣ 認識左中右三塊介面</div>
+          <p><strong>左邊欄</strong>：切換分頁與圖層列表。<br><strong>中間</strong>：自由畫布（放手機框的地方）。<br><strong>右邊欄</strong>：改顏色、字級與圓角數值。</p>
+        </div>
+        <div class="page-card">
+          <div class="page-card-title">2️⃣ 最常用的 4 個滑鼠動作</div>
+          <p><code>空白鍵 + 拖曳</code>：移動畫布<br><code>Ctrl + 滾輪</code>（Mac <code>Cmd</code>）：放大縮小<br><code>連點文字兩下</code>：直接改字<br><code>Ctrl + Z</code>：做錯就復原</p>
+        </div>
+        <div class="page-card">
+          <div class="page-card-title">3️⃣ 基準畫布與字體</div>
+          <p>按鍵盤 <strong><code>F</code></strong> 選 <strong><code>iPhone 16</code> (393×852)</strong>。<br>字體用 <code>Inter</code> / 系統預設字即可，Icon 安裝外掛 <strong><code>Lucide Icons</code></strong>。</p>
+        </div>
+      </div>
+    </div>
+
     <!-- Section 1 -->
     <div class="section-card">
-      <h2 class="section-title">📱 1. 要用什麼模板去做？ (Templates & Specs)</h2>
-      <ul>
-        <li><strong>基準畫布</strong>：按鍵盤 <strong><code>F</code></strong> 鍵，選取 <strong><code>iPhone 16</code> (393 × 852 pt)</strong> 作為唯一基準尺寸（雙端通用）。</li>
-        <li><strong>推薦開源 UI Kit</strong>：直接在 Figma Community 複製一份 <strong><code>Shadcn UI for Figma</code></strong> 或 <strong><code>iOS 18 UI Kit</code></strong>，善用現成標準按鈕與輸入框。</li>
-        <li><strong>通用字體規範</strong>：一律使用系統預設字型（iOS 為 <strong><code>SF Pro</code></strong>、Android 為 <strong><code>Roboto</code></strong> 或通用 <strong><code>Inter</code></strong>），切勿安裝特殊的本機字體，避免在手機實機上缺字破版。</li>
-        <li><strong>向量 Icon 推薦</strong>：請在 Figma 外掛搜尋安裝 <strong><code>Lucide Icons</code></strong> 或 <strong><code>Iconify</code></strong>，直接取用向量 SVG 圖示，切勿使用 Google 點陣截圖避免模糊。</li>
-      </ul>
+      <h2 class="section-title">🎯 1. 目前要先設計到哪裡？MVP-1 核心 4 畫面概念總覽</h2>
+      <p style="color: var(--text-muted); font-size: 0.94rem;">
+        工程端已完成全台灣任意地點搜尋與 9 大料理篩選引擎。為了讓設計組最省力、最快跑上實機，<strong>第一版（MVP-1）只需要先畫下面這 4 個主要畫面（＋ 1 個條件抽屜）</strong>：
+      </p>
+
+      <div class="grid-2">
+        <div class="screen-spec-card">
+          <span class="screen-badge">畫面 1 ・ 起點與入口</span>
+          <div class="screen-spec-title">首頁（選位置 ＋ 單人／多人雙入口）</div>
+          <p>
+            <strong>頂部起點區</strong>：讓使用者選「目前位置在哪裡」，不受限於雲科，任何地點都能找餐廳。<br>
+            • 按鈕：<code>📍 目前 GPS 定位</code> / <code>🔍 搜尋地址或地標</code>（例如台北車站、雲科大管院）<br>
+            • 交通切換：<code>🚶 步行</code> / <code>🛵 騎車</code><br>
+            <strong>主畫面兩個大按鈕</strong>：<br>
+            1. <strong>「單人快速選餐」</strong>（主按鈕，進畫面 2）<br>
+            2. <strong>「跨手機多人匿名房」</strong>（次按鈕，標示 <em>M2 敬請期待</em>）
+          </p>
+        </div>
+
+        <div class="screen-spec-card">
+          <span class="screen-badge">畫面 2 ・ 過濾與直球出口</span>
+          <div class="screen-spec-title">第一層快篩 ＋ Top 3 推薦（＋ 進階抽屜）</div>
+          <p>
+            <strong>表面保持清爽（嚴防像外送平台塞滿條件）</strong>：<br>
+            • 上方只放 2–3 顆高頻快篩（如 <code>$ 百元內</code>、<code>⚡ 避開尖峰</code>、<code>料理快捷</code>）＋ 1 顆 <strong>「⚙️ 更多條件」</strong> 打開抽屜。<br>
+            • 中間呈現 <strong>精選 Top 3 餐廳卡片</strong>（附 1 次「換一批」，點任意卡片直接進畫面 4）。<br>
+            • 底部唯一主按鈕：<strong>「這 3 家還是難選？進入二選一／輪盤」</strong>（進畫面 3）。
+          </p>
+          <div class="chip-list">
+            <span class="chip">抽屜① 各國料理：台/日/韓/美/義/東南亞/港/中/其他</span>
+            <span class="chip">抽屜② 禁忌：素食/減脂/無麩質/不吃牛/不吃豬</span>
+            <span class="chip">抽屜③ 辣度＋餐期(早/午/晚/宵夜)＋環境(冷氣/一人友善/行動支付)</span>
+          </div>
+        </div>
+
+        <div class="screen-spec-card">
+          <span class="screen-badge">畫面 3 ・ 30 秒逼出唯一解</span>
+          <div class="screen-spec-title">第二層單人決策頁（二選一 ／ 輪盤）</div>
+          <p>
+            <strong>把畫面 2 的 3–5 家候選逼成 1 家</strong>：<br>
+            • 上方切換 Tab：<strong>「二選一淘汰賽」</strong>（一次只秀 2 張大卡片左右 PK，點誰誰晉級）與<strong>「代罪羔羊輪盤」</strong>（一鍵轉動拍板，附幽默文案「系統選的，不好吃算我的」）。<br>
+            • 左上或右上必放顯式 <strong><code>&lt;</code></strong> 或 <strong><code>✕</code></strong> 返回鈕。
+          </p>
+        </div>
+
+        <div class="screen-spec-card">
+          <span class="screen-badge">畫面 4 ・ 行動出口與留存</span>
+          <div class="screen-spec-title">第三層開獎結果頁</div>
+          <p>
+            <strong>大卡片揭曉最終餐廳</strong>（店名、步行/騎車時間、價位、料理標籤）：<br>
+            • <strong>唯一主按鈕</strong>：<code>📍 出發導航／去 Google Maps 看評論與照片</code><br>
+            • <strong>次要動作列</strong>：<code>分享給朋友／複製店名</code>、<code>外帶／外送搜尋</code><br>
+            • <strong>防反悔與記憶</strong>：<code>其實不想吃？重抽一次（限 1 次）</code>、<code>★ 回訪收藏</code> / <code>✕ 永久封印</code>
+          </p>
+        </div>
+      </div>
+
+      <div class="callout callout-warn">
+        <strong>⚠️ 全台灣免費資料源（OSM）必畫的卡片細節：</strong><br>
+        雲科周邊有完整精裝資料；但切換到<strong>其他縣市</strong>時，免費地圖資料<strong>不會有餐廳照片與星等評分</strong>！請在設計餐廳卡片時：<br>
+        1. <strong>無照片時</strong>：改用乾淨的「料理分類圖示＋暖橘色塊」代替，切勿留空白破圖框。<br>
+        2. <strong>無評分時</strong>：不顯示假星等，改顯示「點擊查看 Google 評論」。<br>
+        3. <strong>飲食標籤小提示</strong>：抽屜下方附一行小字「<em>外縣市素食／減脂／無麩質標籤為系統推測，過敏者請依店家現場為準</em>」。
+      </div>
+
+      <div class="callout callout-success">
+        <strong>✂️ 這些先不用畫（全部留到後續版本或已砍掉，幫大家省一半時間）：</strong><br>
+        • <strong>M2 多人階段再畫</strong>：跨手機 4 碼房間大廳、群體地雷否決、5-3-1 切蛋糕、星數配額投票（首頁先留按鈕入口即可）。<br>
+        • <strong>M3 進階階段再畫</strong>：體感三滑桿、大學生狀態貼紙、盲圖遮罩、搖一搖盲盒、課前推播、自訂口袋名單、美食圖鑑。<br>
+        • <strong>已明確砍掉（完全不畫）</strong>：Tinder 左右滑卡、30 秒強制倒數條、同支手機傳閱輪流投、聚餐誰收錢分工抽籤。
+      </div>
 
       <div class="callout">
-        <strong>⚠️ 4 大排版防呆（必守鐵律）：</strong><br>
-        1. <strong>Auto Layout</strong>：卡片水平寬度設為 <strong><code>Fill container</code></strong>（兩側邊距 16px），確保任何手機拉寬均不破版。<br>
-        2. <strong>顯式返回鍵</strong>：所有彈窗或子頁面，左上角/右上角必須放置明顯的「<strong><code>✕</code></strong>」或「<strong><code>&lt;</code></strong>」（防 iOS 底部手勢衝突卡死）。<br>
-        3. <strong>觸控熱區</strong>：按鈕與可點擊 Icon 範圍必須 <strong>≥ 44 × 44 pt</strong>，避免手機上難以按中。<br>
-        4. <strong>Safe Area 避讓</strong>：頂部留約 <strong>44 pt</strong> 避開動態島/瀏海，底部留約 <strong>34 pt</strong> 避開滑動橫條，重要按鈕切勿貼死最底邊。
-      </div>
-
-      <!-- Backend Data Contract Hint -->
-      <div style="background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 1.15rem; margin-top: 1rem;">
-        <div style="font-weight: 700; font-size: 0.92rem; margin-bottom: 0.6rem; display: flex; align-items: center; gap: 6px; color: var(--text-main);">
-          <span>💡 建議能做的參考資料（可自由增減，工程端皆可實現）：</span>
-        </div>
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.65rem; font-size: 0.85rem; color: var(--text-muted);">
-          <div>🍽️ <strong>店名</strong>：預留 4 ~ 15 字空間</div>
-          <div>🚶 <strong>步行時間</strong>：如「5 分鐘」</div>
-          <div>💰 <strong>價格級距</strong>：<code>$</code> (百元內) 或 <code>$$</code></div>
-          <div>⭐ <strong>評價與則數</strong>：如「4.4 ⭐ (120)」</div>
-          <div>🖼️ <strong>圖片容器</strong>：建議 <code>16:9</code> 比例</div>
-          <div>🏷️ <strong>情境標籤</strong>：1~2 個（如冷氣開放）</div>
-        </div>
-      </div>
-
-      <div class="callout callout-success" style="margin-top: 1rem;">
-        <strong>💡 減法設計核心原則（防選擇癱瘓）：</strong><br>
-        單一畫面呈現的餐廳選項建議控制在 <strong>3 ~ 5 家以內</strong>（二選一、大輪盤、或精準 3 張大卡片），把使用者的篩選與思考負擔降到最低。
+        <strong>🛡️ 反 AI 味 3 不原則 ＋ 4 大排版鐵律：</strong><br>
+        • <strong>顏色統一暖橘 <code>#FF6B00</code>＋白/淺灰底</strong>：禁止 AI 最愛亂加的紫藍漸層、霓虹發光、半透明毛玻璃，以及「卡片裡面再包一堆帶邊框小卡片」的套娃設計。<br>
+        • <strong>4 大排版鐵律</strong>：① 卡片寬度設 <code>Fill container</code>（左右留白 16px）；② 所有彈窗／抽屜／子頁必有 <code>✕</code> 或 <code>&lt;</code>；③ 按鈕高度／熱區 <code>≥ 44 × 44 pt</code>；④ 頂部留 44pt 避開動態島、底部留 34pt 避開 iPhone 返回橫條。
       </div>
     </div>
 
     <!-- Section 2 -->
     <div class="section-card">
-      <h2 class="section-title">🤖 2. 建議如何與 AI 協同設計？ (AI Workflow)</h2>
-      <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 1rem;">
-        Figma 內建 Agent 底層採用 <strong>OpenAI GPT-4o</strong> 與 Figma 排版引擎，具備強大設計思維。<strong>風格與版型完全不設限</strong>，你們想做極簡留白、活潑插畫、滑動對決或盲盒轉盤都可以自由發想！在 <code>🎨 Exploration</code> 分頁直接呼叫 AI 幫忙產出靈感：
+      <h2 class="section-title">🤖 2. 沒用過 Figma AI？手把手用「First Draft」直接生出這 4 頁</h2>
+      <p style="color: var(--text-muted); font-size: 0.92rem; margin-bottom: 0.85rem;">
+        進到 <code>🎨 Exploration</code> 分頁後，直接用 Figma UI3 內建的 <strong>First Draft</strong> 生成初稿，再雙擊文字改一改就是完整設計稿：
       </p>
-
-      <div class="prompt-box">
-        <div class="prompt-header">
-          <span class="prompt-title">PROMPT (萬能靈感公式，複製到 Figma 左側 Agents 面板)</span>
-          <button class="copy-btn" onclick="copyPrompt()">
-            <span id="copy-text">一鍵複製提示詞</span>
-          </button>
-        </div>
-        <pre id="prompt-content">我們正在設計 What2Eat（解決外食選擇困難的 App，iPhone 16 393x852 pt）。請參考國際得獎 App 的設計思維，為我們生成 [輸入你們想做的功能畫面，例如：核心決策頁 / 首頁快篩 / 開獎頁]，風格與配色希望偏向 [輸入你們喜歡的風格與主題色，例如：極簡留白大字階、卡片滑動對決、或活潑插畫感]。
-要求：全部使用 Auto Layout，卡片寬度 Fill container，包含關閉按鈕（✕）與 44px 點擊熱區。</pre>
-      </div>
 
       <div class="step-list">
         <div class="step-item">
           <div class="step-num">1</div>
           <div class="step-content">
-            <strong>自由發散生成（想試幾種就生幾種）</strong>
-            <p>不限制生成數量！你們可以隨意丟出各種天馬行空的點子讓 AI 產出不同版型，留下最有感覺的，不喜歡的直接 Delete。</p>
+            <strong>叫出 First Draft 面板</strong>
+            <p>點擊上方（或下方）工具列的 <strong>Actions（✨ 閃亮圖示／放大鏡）</strong>，或直接按鍵盤 <strong><code>Ctrl + /</code></strong>（Mac 按 <strong><code>Cmd + /</code></strong>），輸入 <code>First Draft</code> 並點擊打開。</p>
           </div>
         </div>
         <div class="step-item">
           <div class="step-num">2</div>
           <div class="step-content">
-            <strong>多模態截圖投餵（最快達到理想效果）</strong>
-            <p>在 Mobbin、Pinterest 或 Instagram 看到中意的優秀 App 截圖，點對話框 <strong><code>+</code></strong> 號直接丟圖給 AI，叫它：<em>「參考這張截圖的卡片佈局與風格，做一個 What2Eat 的版本」</em>。</p>
+            <strong>切換為「Mobile App」格式</strong>
+            <p>在彈出的生成視窗裡，確認版型／資料庫選項切在 <strong><code>Mobile App</code></strong>（不要選成網站 Desktop）。</p>
           </div>
         </div>
         <div class="step-item">
           <div class="step-num">3</div>
           <div class="step-content">
-            <strong>局部選取微調（切勿整頁重來）</strong>
-            <p>滑鼠單選你想微調的卡片或按鈕，直接在對話框輸入：<em>「將選中卡片圓角改為 16px，按鈕文字改為『就吃這家』」</em>。</p>
+            <strong>貼上下方對應那一頁的提示詞，按 Generate</strong>
+            <p>幾秒後畫布會自動出現可編輯的手機畫面。不滿意就在下方追問框輸入：<em>「主色改成 #FF6B00 暖橘、文字全部改繁體中文、移除多餘裝飾卡片」</em>，或是點任意文字直接手動改字。</p>
           </div>
         </div>
+        <div class="step-item">
+          <div class="step-num">4</div>
+          <div class="step-content">
+            <strong>如果帳號暫時沒有 AI 按鈕的備案</strong>
+            <p>① 用學校 <code>.edu.tw</code> 申請免費 Figma Education；② 或點左側資源面板 Community 搜尋複製 <strong><code>iOS 18 UI Kit</code></strong> / <strong><code>Shadcn UI for Figma</code></strong>，直接拖現成按鈕和卡片改字更快！</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="prompt-box">
+        <div class="prompt-header">
+          <span class="prompt-title">提示詞 1｜【畫面 1】首頁（選位置 ＋ 單人／多人雙入口）</span>
+          <button class="copy-btn" onclick="copyPromptById('prompt-1', this)">複製提示詞 1</button>
+        </div>
+        <pre id="prompt-1">設計「What2Eat」外食決策 Mobile App 首頁（iPhone 16 393x852 pt，繁體中文）。風格極簡乾淨，白底配暖橘主色 #FF6B00，不要紫藍漸層與毛玻璃。
+上方：位置選擇條（顯示「目前位置：雲科大校門口」＋「搜尋其他地點」按鈕＋「步行 / 騎車」切換）。
+中間：大標題「今天吃什麼？30 秒幫你決定」，接著兩個大卡片主入口：「單人快速選餐」（橘色主按鈕）與「跨手機多人匿名房」（白底邊框次按鈕，附小標籤 M2 敬請期待）。
+全部使用 Auto Layout，元件高度 >= 44px，上下預留 Safe Area 安全距離。</pre>
+      </div>
+
+      <div class="prompt-box">
+        <div class="prompt-header">
+          <span class="prompt-title">提示詞 2｜【畫面 2】第一層快篩 ＋ Top 3 推薦（＋ 進階抽屜）</span>
+          <button class="copy-btn" onclick="copyPromptById('prompt-2', this)">複製提示詞 2</button>
+        </div>
+        <pre id="prompt-2">設計「What2Eat」Mobile App 推薦與篩選頁（iPhone 16 393x852 pt，繁體中文，暖橘 #FF6B00 極簡留白風格，避免卡片套娃）。
+頂部：顯式返回鈕（<）＋ 標題「挑出最適合的 3 家」。
+快篩列：只放 3 顆圓角膠囊「$ 百元內」「避開尖峰」「更多條件（料理／忌口）」。
+中間：垂直 3 張精簡餐廳卡片（顯示店名、步行分鐘、價格區間、料理標籤；支援無照片時顯示暖橘料理圖示方塊、無星等時顯示「查看 Google 評論」），附一個「換一批」文字鈕。
+底部固定單一主按鈕：「還是選不出來？進入二選一／輪盤」。另請多生成一張「更多條件」底部抽屜彈窗（含 ✕ 關閉鈕，分區放置：台/日/韓/美/義/東南亞/港/中料理、素食/減脂/無麩質/不吃牛/不吃豬、不吃辣與冷氣/一人友善）。</pre>
+      </div>
+
+      <div class="prompt-box">
+        <div class="prompt-header">
+          <span class="prompt-title">提示詞 3｜【畫面 3】第二層單人決策頁（二選一 ／ 輪盤）</span>
+          <button class="copy-btn" onclick="copyPromptById('prompt-3', this)">複製提示詞 3</button>
+        </div>
+        <pre id="prompt-3">設計「What2Eat」Mobile App 決策遊戲頁（iPhone 16 393x852 pt，繁體中文，白底配暖橘 #FF6B00）。
+頂部：顯式返回鈕（<）與關閉鈕（✕），下方有兩個切換標籤：「二選一淘汰賽」與「代罪羔羊輪盤」。
+主區域（二選一狀態）：上下或左右對決的 2 張高對比大餐廳卡片，標示「VS」，點擊任一張卡片即晉級下一輪；並附小字提示「第 1 / 3 輪」。
+底部：次要連結按鈕「懶得選？直接轉輪盤交給命運」。全部採用 Auto Layout，按鈕熱區 >= 44px。</pre>
+      </div>
+
+      <div class="prompt-box">
+        <div class="prompt-header">
+          <span class="prompt-title">提示詞 4｜【畫面 4】第三層開獎結果與留存頁</span>
+          <button class="copy-btn" onclick="copyPromptById('prompt-4', this)">複製提示詞 4</button>
+        </div>
+        <pre id="prompt-4">設計「What2Eat」Mobile App 開獎結果頁（iPhone 16 393x852 pt，繁體中文，乾淨高效率風格，暖橘 #FF6B00）。
+頂部：顯式關閉鈕（✕）回首頁。
+中間：一張主角餐廳大卡片（16:9 圖片或無圖替代區塊、店名、距離時間、價格、外帶/內用標籤）＋ 一句輕鬆的演算法扛責標語「系統幫你拍板了，這餐就吃這家！」。
+主行動按鈕（唯一橘色實心大按鈕）：「📍 出發導航／查看 Google Maps 評論」。
+次要操作區：橫向小按鈕「分享給朋友」「複製店名」「外送搜尋」，最下方放「看到結果其實不想吃？重抽 1 次」與「★ 回訪收藏 / ✕ 永久封印」。</pre>
       </div>
     </div>
 
     <!-- Section 3 -->
     <div class="section-card">
-      <h2 class="section-title">📁 3. 檔案與分頁分別是做什麼的？ (Architecture)</h2>
-      
-      <div class="callout" style="background-color: #EFF6FF; border-left: 4px solid #3B82F6; color: #1E40AF; margin-bottom: 1.25rem;">
-        <strong>🧭 Figma 團隊空間防迷航指引：</strong><br>
-        打開 Figma 時，請先確認左上角已切換為團隊空間 <strong><code>b11212044's team</code></strong>（切勿留在個人的 Drafts）。點進 <strong><code>What2Eat</code></strong> 專案資料夾，就能看到唯一的核心設計檔案 <strong><code>What2Eat UI</code></strong>。
-      </div>
-
-      <p style="color: var(--text-muted); font-size: 0.95rem;">
-        雙擊點進 <strong><code>What2Eat UI</code></strong> 檔案內部後，在左側邊欄建立以下 3 個 Page：
-      </p>
-
-      <div class="page-grid">
+      <h2 class="section-title">📁 3. 檔案內 3 個分頁怎麼用？</h2>
+      <div class="grid-3">
         <div class="page-card">
           <div class="page-card-title">🎨 Exploration</div>
-          <p><strong>草稿探索區</strong><br>平時隨意塗鴉、畫草稿、呼叫 AI 大量生成模板的地方。工程師不審查此區，盡情大膽放手發散創作！</p>
+          <p><strong>草稿塗鴉區</strong><br>用 Figma AI 生成的圖全放這裡隨便試、隨便改，工程師不會看這頁。</p>
         </div>
-
         <div class="page-card" style="border-color: #86EFAC;">
           <div class="page-card-title" style="color: #15803D;">🚀 Ready for Dev</div>
-          <p><strong>正式交付區</strong><br>確定定稿的完整流程複製或移到這裡。放入後在團隊群組告知，工程端就會開始將此畫面轉換為 React Native 程式碼。</p>
+          <p><strong>唯一正式交付區</strong><br>確認要做的 4 個畫面定稿後複製到這裡，在群組喊一聲，工程師就會轉成程式碼！</p>
         </div>
-
         <div class="page-card">
           <div class="page-card-title">📦 Design Tokens</div>
-          <p><strong>設計變數區</strong><br>存放定案的主題色票（主色 Primary、輔助色 Accent）、背景色階、字體層級（H1/H2/Body）與標準間距。</p>
+          <p><strong>色票與間距規範區</strong><br>主色 <code>#FF6B00</code>、深淺底色與 8pt 間距統一放這裡備查。</p>
         </div>
       </div>
 
-      <div class="callout callout-success" style="margin-top: 1.25rem;">
-        <strong>📱 真正可以在手機上跑的預覽 (Expo Go)：</strong><br>
-        工程端實作後，你們手機下載 <strong>Expo Go</strong> 掃描開發 QR Code，你們畫的 UI 就會直接在真實手機（iPhone / Android）上跑起來！想要微調邊距或文字，直接在 Figma 畫布按 <strong><code>C</code></strong> 留言即可。
+      <div class="callout callout-success" style="margin-top: 1rem;">
+        <strong>📱 畫完後怎麼在手機看到真的能點的 App？</strong><br>
+        只要你們把 4 個畫面放進 <code>🚀 Ready for Dev</code>，工程端接上我們已經寫好的過濾與推薦引擎，就會產出 <strong>Expo Go</strong> QR Code，iPhone 與 Android 手機一掃就能立刻在實機滑動測試。
       </div>
     </div>
 
     <!-- Section 4 -->
     <div class="section-card">
-      <h2 class="section-title">📐 4. 交付規範：在 Ready for Dev 列出「一個畫面一個介面」</h2>
+      <h2 class="section-title">📐 4. 放進 Ready for Dev 的擺放範本（一個畫面 ＝ 一個手機框）</h2>
 
-      <div class="callout callout-success" style="font-size: 1rem; line-height: 1.6;">
-        <strong>🎯 交付核心重點：</strong><br>
-        平時所有草稿都留在 <code>🎨 Exploration</code> 隨便試。當你們討論定案後，把<strong>最終的成果</strong>複製到 <strong><code>🚀 Ready for Dev</code></strong> 裡。<br>
-        在 <code>🚀 Ready for Dev</code> 裡面，<strong>「一個畫面 (Frame) 對應手機的一個介面 (Screen)」</strong>，讓工程師打開時，一眼就能照著寫出對應的程式檔案！
-      </div>
-
-      <!-- 4 Practical Rules -->
       <div class="delivery-rule-box">
         <div class="delivery-rule-card">
           <span class="rule-tag">規則 1</span>
-          <strong>一個介面 = 一個獨立手機框</strong>
-          <p>按 <strong><code>F</code></strong> 鍵選 iPhone 16。手機有幾個頁面（如首頁、抽籤頁、結果頁），就畫出幾個獨立的手機框。零件切勿散在外面。</p>
+          <strong>1 頁 ＝ 1 個獨立手機框</strong>
+          <p>MVP-1 的 4 個畫面（首頁、過濾+Top 3、決策遊戲、結果頁）各用獨立 iPhone 16 Frame 放好。</p>
         </div>
-
         <div class="delivery-rule-card">
           <span class="rule-tag">規則 2</span>
-          <strong>由左到右排好使用順序</strong>
-          <p>使用者打開 App 先看到的放左邊，點擊跳轉後的放右邊。切換到 <strong>Prototype</strong> 模式拉藍色連線標記跳轉動線。</p>
+          <strong>由左到右排成操作順序</strong>
+          <p>左邊放【畫面 1】首頁，一路往右排到【畫面 4】結果頁；進階抽屜放【畫面 2】旁或下方。</p>
         </div>
-
         <div class="delivery-rule-card">
           <span class="rule-tag">規則 3</span>
-          <strong>畫面的特殊狀態放正下方</strong>
-          <p>如果該頁面有「載入中 (Loading)」或「沒資料 (Empty)」，直接在該畫面<strong>正下方</strong>放一個備用手機框，避免工程端盲猜。</p>
+          <strong>異常備用狀態放正下方</strong>
+          <p>在畫面 2、畫面 4 的正下方多放 3 格小狀態框：定位/查詢中、查無餐廳、17 字超長店名不破版。</p>
         </div>
-
         <div class="delivery-rule-card">
           <span class="rule-tag">規則 4</span>
-          <strong>框成 Section 標記交付</strong>
-          <p>整套流程選起來按 <strong><code>Shift + S</code></strong> 框成 Section，右上角標記為綠色 <strong><code>Ready for dev</code></strong>，並在群組通知工程師開工！</p>
+          <strong>按 Shift + S 框起標綠標</strong>
+          <p>把 4 頁全選按 <code>Shift + S</code> 框成 Section，右上角打開綠色 <code>Ready for dev</code> 通知開工。</p>
         </div>
       </div>
 
-      <!-- Simulated Figma Canvas Viewport -->
       <div class="figma-canvas-viewport">
-        <!-- Figma Section Container -->
         <div class="figma-section-box">
-          
-          <!-- Section Header -->
           <div class="figma-section-header">
             <div class="section-tag-group">
               <span class="section-pill">❖ Section</span>
-              <span class="section-name">01_核心選食流程 (按 Shift + S 框選該功能所有介面)</span>
+              <span class="section-name">MVP1_單人核心決策 4 頁流程（全選後按 Shift + S 框起）</span>
             </div>
             <span class="ready-badge">Ready for dev</span>
           </div>
 
-          <!-- X-Axis Direction Banner -->
           <div class="axis-banner-x">
-            <div><strong>👉 使用順序（由左至右排開每個介面）</strong>：首頁 ➔ 核心互動 ➔ 定案結果</div>
-            <span style="font-size: 0.75rem; color: #64748B;">工程端看一個 Frame 就寫一個畫面程式碼</span>
+            <div><strong>👉 由左到右排開 4 個核心畫面</strong>：首頁起點 ➔ 第一層過濾+Top 3 ➔ 二選一/輪盤 ➔ 結果出口</div>
+            <span>工程師照每個框直接接上引擎</span>
           </div>
 
-          <!-- Steps Flow Row -->
           <div class="steps-flow-row">
-
-            <!-- Step 1 Column -->
             <div class="step-column">
-              <div class="step-col-header">【介面 1】首頁 / 起點</div>
-
-              <!-- Default State Frame -->
+              <div class="step-col-header">【畫面 1】首頁起點</div>
               <div class="state-frame">
-                <div class="state-frame-header">
-                  <span class="state-label default">正常標準介面</span>
-                </div>
+                <span class="state-label default">正常標準介面</span>
                 <div class="phone-mini-preview">
-                  <div class="mini-bar" style="width: 40%;"></div>
+                  <div class="mini-bar" style="width: 75%;"></div>
                   <div class="mini-card-block">
-                    <div class="mini-bar" style="width: 70%; background: #64748B;"></div>
-                    <div class="mini-bar" style="width: 50%; background: #475569;"></div>
+                    <div class="mini-bar" style="width: 60%; background: #64748B;"></div>
                   </div>
-                  <div class="mini-btn">開始選餐</div>
-                </div>
-              </div>
-
-              <!-- Loading State Frame -->
-              <div class="state-frame">
-                <div class="state-frame-header">
-                  <span class="state-label loading">載入中樣式 (正下方)</span>
-                </div>
-                <div class="phone-mini-preview">
-                  <div class="mini-bar" style="width: 40%; opacity: 0.5;"></div>
-                  <div class="mini-card-block" style="opacity: 0.4;">
-                    <div class="mini-bar" style="width: 80%;"></div>
-                    <div class="mini-bar" style="width: 60%;"></div>
-                  </div>
-                  <div style="text-align: center; color: #FBBF24; font-size: 8px; padding: 3px;">⏳ 定位中...</div>
+                  <div class="mini-btn">單人快速選餐</div>
+                  <div class="mini-btn" style="background: #334155;">多人房間 (M2)</div>
                 </div>
               </div>
             </div>
 
-            <!-- Flow Connector 1 -->
-            <div class="flow-connector">
-              <div class="connector-line">
-                <span>點擊跳轉</span>
-                <span>➔</span>
-              </div>
-              <span style="font-size: 9px; color: #64748B;">(Prototype藍線)</span>
-            </div>
+            <div class="flow-connector">➔</div>
 
-            <!-- Step 2 Column -->
             <div class="step-column">
-              <div class="step-col-header">【介面 2】抽籤 / 對決頁</div>
-
-              <!-- Default State Frame -->
+              <div class="step-col-header">【畫面 2】過濾 ＋ Top 3</div>
               <div class="state-frame">
-                <div class="state-frame-header">
-                  <span class="state-label default">正常標準介面</span>
-                </div>
+                <span class="state-label default">正常標準介面</span>
                 <div class="phone-mini-preview">
-                  <div class="mini-bar" style="width: 50%;"></div>
-                  <div style="display: flex; gap: 4px;">
-                    <div class="mini-card-block" style="flex: 1; height: 35px; background: #334155;"></div>
-                    <div class="mini-card-block" style="flex: 1; height: 35px; background: #334155;"></div>
+                  <div class="mini-bar" style="width: 80%;"></div>
+                  <div class="mini-card-block">
+                    <div class="mini-bar" style="width: 70%;"></div>
+                    <div class="mini-bar" style="width: 50%;"></div>
                   </div>
-                  <div class="mini-btn">就吃這家</div>
+                  <div class="mini-btn">進入二選一／輪盤</div>
                 </div>
               </div>
-
-              <!-- Empty State Frame -->
               <div class="state-frame">
-                <div class="state-frame-header">
-                  <span class="state-label empty">查無結果樣式 (正下方)</span>
-                </div>
+                <span class="state-label loading">查詢／定位中 (正下方)</span>
                 <div class="phone-mini-preview">
-                  <div style="text-align: center; padding: 12px 4px; color: #94A3B8; font-size: 8px;">
-                    🍽️ 查無符合餐廳<br>
-                    <span style="color: #64748B; font-size: 7px;">請放寬篩選距離</span>
-                  </div>
-                  <div class="mini-btn" style="background: #475569;">重新篩選</div>
+                  <div style="text-align:center;color:#FBBF24;font-size:8px;padding:10px 2px;">⏳ 搜尋周邊餐廳中...</div>
                 </div>
               </div>
-
-              <!-- Overflow State Frame -->
               <div class="state-frame">
-                <div class="state-frame-header">
-                  <span class="state-label overflow">超長店名測試 (正下方)</span>
-                </div>
+                <span class="state-label empty">查無結果 (正下方)</span>
                 <div class="phone-mini-preview">
-                  <div style="color: #F87171; font-size: 7px; line-height: 1.2;">
-                    <strong>台南極品道地排骨酥麵大王旗艦店（共17字）</strong>
-                  </div>
-                  <div class="mini-card-block" style="margin-top: 4px;">
-                    <span style="font-size: 6px; color: #94A3B8;">檢查：文字是否自動折行、按鈕不被遮擋</span>
-                  </div>
-                  <div class="mini-btn">確認</div>
+                  <div style="text-align:center;color:#94A3B8;font-size:8px;padding:8px 2px;">飲食條件過嚴<br>請放寬預算或禁忌</div>
                 </div>
               </div>
             </div>
 
-            <!-- Flow Connector 2 -->
-            <div class="flow-connector">
-              <div class="connector-line">
-                <span>選擇完成</span>
-                <span>➔</span>
-              </div>
-              <span style="font-size: 9px; color: #64748B;">(Prototype藍線)</span>
-            </div>
+            <div class="flow-connector">➔</div>
 
-            <!-- Step 3 Column -->
             <div class="step-column">
-              <div class="step-col-header">【介面 3】開獎結果頁</div>
-
-              <!-- Default State Frame -->
+              <div class="step-col-header">【畫面 3】二選一／輪盤</div>
               <div class="state-frame">
-                <div class="state-frame-header">
-                  <span class="state-label default">正常標準介面</span>
-                </div>
+                <span class="state-label default">正常標準介面</span>
                 <div class="phone-mini-preview">
-                  <div class="mini-bar" style="width: 60%; background: #34D399;"></div>
-                  <div class="mini-card-block" style="text-align: center; padding: 10px;">
-                    <span style="font-size: 14px;">🎉</span>
-                    <div style="font-size: 7px; color: #E2E8F0; font-weight: 700;">今日吃這家！</div>
+                  <div style="display:flex;gap:4px;">
+                    <div class="mini-card-block" style="flex:1;height:34px;background:#334155;"></div>
+                    <div class="mini-card-block" style="flex:1;height:34px;background:#334155;"></div>
                   </div>
-                  <div class="mini-btn" style="background: #10B981;">導航出發</div>
+                  <div class="mini-btn">交給輪盤拍板</div>
                 </div>
               </div>
-
+              <div class="state-frame">
+                <span class="state-label overflow">17 字長店名 (正下方)</span>
+                <div class="phone-mini-preview">
+                  <div style="color:#F87171;font-size:7px;line-height:1.25;">台南極品排骨酥麵旗艦店</div>
+                  <div style="color:#94A3B8;font-size:6.5px;">檢查：不撐爆卡片與按鈕</div>
+                </div>
+              </div>
             </div>
 
+            <div class="flow-connector">➔</div>
+
+            <div class="step-column">
+              <div class="step-col-header">【畫面 4】開獎結果頁</div>
+              <div class="state-frame">
+                <span class="state-label default">正常標準介面</span>
+                <div class="phone-mini-preview">
+                  <div class="mini-card-block" style="text-align:center;padding:8px;">
+                    <div style="font-size:12px;">🎉</div>
+                    <div style="font-size:7px;color:#E2E8F0;font-weight:700;">系統拍板就是這家</div>
+                  </div>
+                  <div class="mini-btn" style="background:#10B981;">導航＋Google 評論</div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
 
-      <!-- State Matrix Legend -->
-      <h3 style="font-size: 1.05rem; font-weight: 700; margin: 1.5rem 0 0.5rem; color: var(--text-main);">
-        ⬇️ 為什麼要在正下方補上「異常與備用狀態」？
-      </h3>
       <div class="legend-grid">
         <div class="legend-card" style="border-left: 3px solid #10B981;">
-          <div class="legend-card-title" style="color: #065F46;">
-            <span>🟢 正常介面</span>
-          </div>
-          <p><strong>必備！</strong>最理想、有圖有字的標準畫面。工程師會以這個畫面作為基礎切版。</p>
+          <div class="legend-card-title" style="color: #065F46;">🟢 正常介面</div>
+          <p>一般有資料的標準畫面，工程端照這版寫主要版型。</p>
         </div>
-
         <div class="legend-card" style="border-left: 3px solid #F59E0B;">
-          <div class="legend-card-title" style="color: #92400E;">
-            <span>🟡 載入中 (Loading)</span>
-          </div>
-          <p>網路慢、手機定位中或正在運算時的樣子（骨架屏或轉圈），防止使用者以為當機。</p>
+          <div class="legend-card-title" style="color: #92400E;">🟡 載入中 (Loading)</div>
+          <p>查詢 OSM 周邊餐廳或 GPS 定位時的等待畫面。</p>
         </div>
-
         <div class="legend-card" style="border-left: 3px solid #64748B;">
-          <div class="legend-card-title" style="color: #334155;">
-            <span>⚪ 查無資料 (Empty)</span>
-          </div>
-          <p>找不到餐廳、篩選太嚴或自選清單是空的時，畫面要提示使用者做什麼。</p>
+          <div class="legend-card-title" style="color: #334155;">⚪ 查無結果 (Empty)</div>
+          <p>飲食禁忌全勾導致 0 家符合時，提醒放寬條件的畫面。</p>
         </div>
-
         <div class="legend-card" style="border-left: 3px solid #EF4444;">
-          <div class="legend-card-title" style="color: #991B1B;">
-            <span>🔴 溢位測試 (Overflow)</span>
-          </div>
-          <p>店名長達 15~20 字時，檢查文字會不會換行、會不會把底部的按鈕推擠出螢幕外。</p>
+          <div class="legend-card-title" style="color: #991B1B;">🔴 溢位測試 (Overflow)</div>
+          <p>放入 15–20 字長店名，確認字體折行或省略號不跑版。</p>
         </div>
       </div>
-
     </div>
 
     <!-- Section 5 -->
     <div class="section-card">
-      <h2 class="section-title">⌨️ 5. 設計師 Figma 必備 4 大快捷鍵小抄 (Cheatsheet)</h2>
-      <p style="color: var(--text-muted); font-size: 0.95rem;">
-        掌握這 4 個快捷鍵，排版效率直接翻倍：
-      </p>
-
+      <h2 class="section-title">⌨️ 5. 新手只要記這 5 個快捷鍵就夠了</h2>
       <div class="cheatsheet-grid">
         <div class="cheat-card">
-          <div class="cheat-key">F</div>
-          <div class="cheat-title">新增手機框 (Frame)</div>
-          <div class="cheat-desc">右側選取 iPhone 16 (393×852)，開始建立介面。</div>
+          <div class="cheat-key">Ctrl + /</div>
+          <div class="cheat-title">呼叫 Figma AI</div>
+          <div class="cheat-desc">輸入 First Draft（Mac 按 Cmd + /）直接生手機頁。</div>
         </div>
-
+        <div class="cheat-card">
+          <div class="cheat-key">F</div>
+          <div class="cheat-title">新增手機框</div>
+          <div class="cheat-desc">右側選 iPhone 16 (393×852) 當畫布。</div>
+        </div>
         <div class="cheat-card">
           <div class="cheat-key">Shift + A</div>
-          <div class="cheat-title">自動排版 (Auto Layout)</div>
-          <div class="cheat-desc">卡片自動對齊與自適應，寬度設為 Fill container。</div>
+          <div class="cheat-title">自動排版</div>
+          <div class="cheat-desc">讓卡片寬度設為 Fill container 不跑版。</div>
         </div>
-
         <div class="cheat-card">
           <div class="cheat-key">Shift + S</div>
-          <div class="cheat-title">框選 Section 容器</div>
-          <div class="cheat-desc">框住整套流程，右上角標記 Ready for dev 交付。</div>
+          <div class="cheat-title">框選交付區</div>
+          <div class="cheat-desc">全選定稿頁面框起來並標記 Ready for dev。</div>
         </div>
-
         <div class="cheat-card">
           <div class="cheat-key">C</div>
-          <div class="cheat-title">留言評論 (Comment)</div>
-          <div class="cheat-desc">在畫布任意處點擊留便利貼，與工程端即時討論。</div>
+          <div class="cheat-title">畫布留便利貼</div>
+          <div class="cheat-desc">點一下畫面留言標註想討論的細節。</div>
         </div>
       </div>
     </div>
 
-    <!-- Footer -->
     <footer>
-      What2Eat Engineering & Design Team &bull; 雙擊本 HTML 即可在任何瀏覽器開啟
+      What2Eat Engineering &amp; Design Team &bull; 雙擊本 HTML 即可在任何瀏覽器開啟（已對齊 Ticket-002 / Ticket-003 規格）
     </footer>
   </div>
 
   <script>
-    function copyPrompt() {
-      const text = document.getElementById("prompt-content").innerText;
-      navigator.clipboard.writeText(text).then(() => {
-        const btnText = document.getElementById("copy-text");
-        const btn = document.querySelector(".copy-btn");
-        btnText.innerText = "已複製成功！";
-        btn.classList.add("copied");
-        setTimeout(() => {
-          btnText.innerText = "一鍵複製提示詞";
-          btn.classList.remove("copied");
-        }, 2500);
+    function copyPromptById(elementId, buttonEl) {
+      var el = document.getElementById(elementId);
+      if (!el) return;
+      navigator.clipboard.writeText(el.innerText).then(function () {
+        var originalText = buttonEl.innerText;
+        buttonEl.innerText = "已複製！";
+        buttonEl.classList.add("copied");
+        setTimeout(function () {
+          buttonEl.innerText = originalText;
+          buttonEl.classList.remove("copied");
+        }, 2200);
       });
     }
 
     function toggleTheme() {
-      const isDark = document.body.classList.toggle("dark-mode");
-      const btn = document.getElementById("theme-toggle");
+      var isDark = document.body.classList.toggle("dark-mode");
+      var btn = document.getElementById("theme-toggle");
       if (isDark) {
         btn.innerHTML = "☀️ 淺色模式";
         localStorage.setItem("what2eat_theme", "dark");
@@ -1154,10 +1114,9 @@
       }
     }
 
-    // Auto restore saved theme preference
     if (localStorage.getItem("what2eat_theme") === "dark") {
       document.body.classList.add("dark-mode");
-      const btn = document.getElementById("theme-toggle");
+      var btn = document.getElementById("theme-toggle");
       if (btn) btn.innerHTML = "☀️ 淺色模式";
     }
   </script>
