@@ -21,6 +21,14 @@ export interface AppCardProps {
   testID?: string;
 }
 
+export const APP_CARD_BASE_STYLE: Pick<
+  ViewStyle,
+  'borderRadius' | 'borderWidth' | 'overflow'
+> = {
+  borderRadius: 16,
+  borderWidth: 1,
+};
+
 export function getCardShadowStyle(
   elevated: boolean,
   os: typeof Platform.OS = Platform.OS,
@@ -89,9 +97,7 @@ export function AppCard({
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 16,
-    borderWidth: 1,
-    overflow: 'hidden',
+    ...APP_CARD_BASE_STYLE,
   },
   padded: {
     padding: spacing.md,

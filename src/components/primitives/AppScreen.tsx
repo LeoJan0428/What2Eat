@@ -32,6 +32,27 @@ export interface AppScreenProps {
 
 const DEFAULT_EDGES: Edge[] = ['top', 'bottom', 'left', 'right'];
 
+export function createHardwareBackHandler(handlers: {
+  onHardwareBack?: () => boolean;
+  onBack?: () => void;
+  onClose?: () => void;
+}): () => boolean {
+  return () => {
+    if (handlers.onHardwareBack) {
+      return handlers.onHardwareBack();
+    }
+    if (handlers.onBack) {
+      handlers.onBack();
+      return true;
+    }
+    if (handlers.onClose) {
+      handlers.onClose();
+      return true;
+    }
+    return false;
+  };
+}
+
 export function AppScreen({
   children,
   scroll = true,
@@ -56,20 +77,10 @@ export function AppScreen({
       return undefined;
     }
 
-    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (onHardwareBack) {
-        return onHardwareBack();
-      }
-      if (onBack) {
-        onBack();
-        return true;
-      }
-      if (onClose) {
-        onClose();
-        return true;
-      }
-      return false;
-    });
+    const subscription = BackHandler.addEventListener(
+      'hardwareBackPress',
+      createHardwareBackHandler({ onHardwareBack, onBack, onClose }),
+    );
 
     return () => {
       subscription.remove();

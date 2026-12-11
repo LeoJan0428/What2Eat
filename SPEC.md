@@ -1,6 +1,6 @@
 # SPEC.md: What2Eat 系統藍圖與規格 (System Blueprint)
 
-> 本文件依據 AgentOS L3 工作流規範，記錄產品動線、三階段路線圖、系統架構決策 (ADR)、Figma 協作協議與資料契約。
+> 本文件依據 AgentOS L3 工作流規範，記錄產品動線、三階段路線圖、系統架構決策 (ADR)、演算法契約與機械化邊界。
 
 ## 1. 系統願景與設計哲學 (Vision & Core Philosophy)
 解決大學生日常外食「選擇困難 (Choice Overload)」、「決策拖延症 (Procrastination)」與「社交避責 (Diffusion of Responsibility)」的跨平台輕量化決策輔助工具。
@@ -29,17 +29,20 @@
 - **明確不做 (Non-Goals)**：`F6` 限額滑卡、`F9` 30 秒倒數、`F10` 同機傳閱、`F25` 聚餐分工。
 
 ## 4. 關鍵架構決策 (ADRs)
-* **ADR-01（M2 即時後端與訪客進房）**：採用 **Firebase Firestore Modular JS SDK**（`firebase/firestore`，Spark 免費方案）。理由：無免費版 7 天閒置休眠限制，且同一份 Expo Web 打包可部署 `/room/[code]` 讓未裝 App 的室友直接用手機瀏覽器加入投票。**嚴禁**引入 `@react-native-firebase/*` 原生模組以免破壞 Expo Go 相容性。
-* **ADR-02（F30 路段人流避塞）**：MVP-1 採 **雲科時段尖峰權重模型**（於種子資料標記 `12:00–12:35` 等高擁擠時段）。理由：Google Places API（含 Places API New）官方不提供 Popular Times 或即時人流欄位，且爬蟲違反服務條款。
+* **ADR-01（M2 即時後端與訪客進房）**：採用 **Firebase Firestore Modular JS SDK**（`firebase/firestore`，Spark 免費方案）。無免費版 7 天閒置休眠限制，且 Expo Web 同源打包可部署 `/room/[code]` 供未裝 App 室友以手機瀏覽器投票。**嚴禁**引入 `@react-native-firebase/*` 原生模組以免破壞 Expo Go 相容性。
+* **ADR-02（F30 路段人流避塞）**：MVP-1 採 **雲科時段尖峰權重模型**（於種子資料標記 `12:00–12:35` 等高擁擠時段）。因 Google Places API（含 Places API New）官方不提供 Popular Times 或即時人流欄位，且爬蟲違反服務條款。
+* **ADR-03（偏離 `03_mobile_web_client_app.md` Feature-Based 目錄與正交依賴邊界）**：
+  - **背景**：模式卡 `03` 建議大型專案採 Feature-Based 目錄，但本專案核心僅 4 頁與單一餐飲域，團隊亦有多位非專職工程組員。
+  - **決策**：採簡化 **Type-Based 分層＋純演算法隔離 (`src/engine/`)**，單向依賴鎖死為：`screens/` ➔ `components/` + `hooks/` + `store/` ➔ `engine/`（純 TypeScript，嚴禁 import React / RN / Expo）➔ `types/` & `api/`。
+  - **代價與防護**：由 `scripts/check_guardrails.py` 機械強制檢查 `src/engine/` 零 UI 框架依賴與單檔 $\le 600$ 行紅線。
+* **ADR-04（Client State vs Server State 二分與 Web 路由契約）**：
+  - **狀態硬二分**：`src/store/`（Zustand + AsyncStorage）**僅存放本地 Client State**（個人篩選偏好、`F3` 近 3 天防膩、`F26` 永久封印、`F16` 口袋名單）；M2 Firestore 多人房間屬 **Server State**，由獨立 `useRoomSubscription` hook 訂閱即時串流並在離房時 `unsubscribe`，**嚴禁**寫入本地持久化 Store 以免殘留舊房資料。
+  - **導航與訪客連結**：採用 React Navigation Native Stack 搭配 `linking` 路由表，明確將 `/room/:code` 對應至 `GroupRoomScreen`，使 M1 與 M2 共用同一路由架構不須重構。
 
 ## 5. 既有資產與設計 SSOT (Knowledge & Design Pointers)
 - **領域研究筆記**：`C:/Users/leoja/project/Obsidian Knowledge base/02-Areas/Coursework/設計市場學/簡報概念彙整_外食日常的集體癱瘓.md`
-- **Figma 雲端檔案**：`b11212044's team / What2Eat UI`（已透過 `figma_figma` MCP 雙向打通）
-  - `🎨 Exploration`：設計師發散與 AI 初稿塗鴉區
-  - `🚀 Ready for Dev`：唯一正式開發交付區（需具備 Auto Layout 與正常／Loading／Empty／Overflow 4 態）
-  - `📦 Design Tokens`：3 級 Token 變數階層（Global ➔ Semantic ➔ Component）與 8pt 間距系統
-- **組員實戰與視覺指南**：`C:/Users/leoja/project/repos/What2Eat/DESIGNER_GUIDE.html`
-- **視覺與工程守門**：`C:/Users/leoja/project/repos/What2Eat/DESIGN_REVIEW_CHECKLIST.md`
+- **Figma 雲端檔案**：`b11212044's team / What2Eat UI`（`🎨 Exploration` / `🚀 Ready for Dev` / `📦 Design Tokens`）
+- **組員實戰指南與視覺守門**：[DESIGNER_GUIDE.html](./DESIGNER_GUIDE.html) ｜ [DESIGN_REVIEW_CHECKLIST.md](./DESIGN_REVIEW_CHECKLIST.md)
 
 ## 6. 專案目錄拓撲與 4 大基礎防呆積木
 ```text
@@ -48,24 +51,21 @@ What2Eat/
 │   ├── components/primitives/ # 【4大基礎積木】(AppScreen, AppText, AppButton, AppCard)
 │   ├── components/composite/  # 複合業務組件 (RestaurantCard, ScapegoatWheel, FilterDrawer)
 │   ├── screens/               # 完整頁面容器 (HomeScreen, FilterScreen, DecisionScreen, ResultScreen)
-│   ├── navigation/            # React Navigation (Native Stack, types.ts)
-│   ├── store/                 # Zustand (本地偏好、封印/防膩紀錄與房間狀態)
+│   ├── navigation/            # React Navigation (Native Stack + Web linking /room/:code)
+│   ├── store/                 # Zustand Client State ONLY (本地偏好、F3 防膩、F26 封印、F16 口袋)
 │   ├── theme/                 # colors.ts, spacing.ts (Light / Dark Semantic Tokens)
 │   ├── types/                 # restaurant.dto.ts (全專案資料契約 SSOT)
-│   ├── hooks/                 # 業務邏輯與決策引擎 (useDecisionEngine, useLocation)
+│   ├── engine/                # 【純演算法層】第一層過濾計分與第二層決策引擎 (零 React/RN 依賴)
+│   ├── hooks/                 # React Hooks 轉接層 (useDecisionEngine, useLocation, M2 useRoomSubscription)
 │   └── api/                   # 資料源隔離 (mockRestaurants.ts 25~30 筆雲科種子庫 + M2 Firestore)
-├── tests/                     # 自動化驗證 (Python 守門測試 + TS 引擎單元測試)
+├── tests/                     # 自動化驗證 (Python 守門測試 + Jest 單元測試)
 └── scripts/check_guardrails.py
 ```
-1. **`AppScreen`**：自動包裹 `SafeAreaView`、`KeyboardAvoidingView`、`ScrollView` 與 Android `BackHandler`。
-2. **`AppText`**：自動注入 `includeFontPadding: false` 與 `textAlignVertical: 'center'`，消除 Android 中文字偏心。
-3. **`AppButton`**：內建 `hitSlop` 確保觸控熱區 $\ge 44\text{ px}$ 與點擊回饋。
-4. **`AppCard`**：打包 iOS `shadow*` 與 Android `elevation`，避免圓角裁切失真。
 
 ## 7. 跨平台包容性設計與資料契約 SSOT (`src/types/restaurant.dto.ts`)
 - **返回導航**：所有彈窗與子頁顯式放置 `✕` 或 `<`；Android 統一由 `AppScreen` 接管 `BackHandler`。
 - **定位軟提示**：禁止冷啟動強索權限；拒絕時降級為選取雲科教學館或校區地標（`F29/F4`）。
-- **外部地圖與分享**：使用 `https://www.google.com/maps/search/?api=1&query=餐廳名稱`；房號分享採 `Share.share()` 搭配一鍵複製保底。
+- **外部地圖與分享**：`https://www.google.com/maps/search/?api=1&query=餐廳名稱`；房號分享採 `Share.share()` 搭配一鍵複製保底。
 
 ```typescript
 export interface RestaurantCardDTO {
@@ -91,3 +91,22 @@ export interface RestaurantCardDTO {
   longitude: number;
 }
 ```
+
+## 8. 第一層篩選與加權計分公式（Ticket-002 實作基準）
+1. **硬過濾順序（嚴禁被軟條件放寬破壞）**：`openWindows`（營業中）➔ `blockedRestaurantIds`（`F26` 封印）➔ `requiredDietary`（`F1` 素食／減脂／無麩質）➔ `excludedCategories`（`F2` 絕不吃）➔ `maxPriceTwd` / `priceRanges`。
+2. **軟加權計分公式（$0 \sim 100$ 分，取前 $3 \sim 5$ 名）**：
+   $$\text{Score} = 30 \cdot S_{\text{distance}} + 25 \cdot S_{\text{crowd}} + 20 \cdot S_{\text{freshness}} + 15 \cdot S_{\text{timeFit}} + 10 \cdot S_{\text{tagMatch}}$$
+   - $S_{\text{distance}}$：依 `campusOrigin` 館別起點距離反比正規化；$S_{\text{crowd}}$：避開尖峰時段給滿分，高擁擠扣權重；$S_{\text{freshness}}$：近 3 天吃過降權；$S_{\text{timeFit}}$：步行來回＋`avgDiningMinutes` $\le$ `availableMinutes`；$S_{\text{tagMatch}}$：命中偏好標籤比例。
+3. **保底放寬順序（結果 $< 3$ 家時依序放寬並填入 `relaxedNotes`）**：① 放寬情境標籤／體感加分 ➔ ② 放寬剩餘午休時長限制（$+10$ 分鐘）➔ ③ 放寬近 3 天防膩與尖峰避塞。**硬飲食標籤、永久封印與公休店永不放寬。**
+
+## 9. M2 匿名房間資料契約與安全邊界
+- **Firestore 集合結構**：`rooms/{roomCode}`（4 碼英數大寫、24 小時 TTL 自動過期標記、房間人數上限 12 人）＋ `participants/{guestToken}`（隨機匿名 UUID，不收個資）。
+- **無狀態匿名防洩漏**：`voting` 期間對外只暴露 `{ votedCount, totalCount, status }`，禁止回傳單一參與者對個別餐廳的贊成／反對；揭曉 `resolved` 時僅呈現各餐廳彙總分數或輪盤最終結果。
+
+## 10. 機械化邊界護欄清單 (`scripts/check_guardrails.py`)
+1. `NO_ANY`：全倉 `src/` 與 `tests/` 禁止 TypeScript `any`。
+2. `PRIMITIVE_WRAPPER_SSOT`：`src/components/primitives/` 外禁止裸用 RN 原生 UI 元件。
+3. `NO_HARDCODED_HEX`：`src/theme/` 外禁止硬編碼色碼字串。
+4. `GOVERNANCE_LINE_LIMITS`：`AGENTS.md <= 50` 行、`CONTEXT.md <= 60` 行。
+5. `ENGINE_LAYER_ISOLATION`：`src/engine/` 禁止匯入 `react`、`react-native`、`expo` 系列 UI 框架。
+6. `MAX_FILE_LINES`：`src/` 下任何 `.ts`/`.tsx` 單檔行數紅線 $\le 600$ 行。

@@ -6,9 +6,7 @@ import {
   type TextStyle,
   useColorScheme,
 } from 'react-native';
-import { colors } from '../../theme/colors';
-
-export type SemanticTheme = typeof colors.light | typeof colors.dark;
+import { colors, type ThemeColors } from '../../theme/colors';
 
 export type AppTextVariant = 'h1' | 'h2' | 'title' | 'body' | 'caption' | 'label';
 export type AppTextTone =
@@ -52,7 +50,7 @@ const WEIGHT_MAP: Record<AppTextWeight, TextStyle['fontWeight']> = {
   bold: '700',
 };
 
-export function resolveTextColor(tone: AppTextTone, theme: SemanticTheme): string {
+export function resolveTextColor(tone: AppTextTone, theme: ThemeColors): string {
   switch (tone) {
     case 'muted':
       return theme.textMuted;
