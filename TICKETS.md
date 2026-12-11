@@ -6,7 +6,7 @@
 
 ## Milestone 1：核心單人日用版 (Active MVP-1)
 
-- [ ] **Ticket-001: 建立 Expo TypeScript 專案骨架與 4 大跨端基礎積木 (Primitives)**
+- [x] **Ticket-001: 建立 Expo TypeScript 專案骨架與 4 大跨端基礎積木 (Primitives)**
   - **Given**: 本地環境具備 Node.js LTS 與 npm
   - **When**: 初始化 Expo TypeScript（含 Expo Web 支援），安裝 `react-native-screens`, `react-native-safe-area-context` 等基礎庫；於 `src/components/primitives/` 實作 `AppScreen`, `AppText`, `AppButton`, `AppCard`
   - **Then**: `npx tsc --noEmit` 與 `python scripts/check_guardrails.py` 通過，積木內建安全區避讓、Android `BackHandler`、中文字體防偏心與 $\ge 44\text{ px}$ 觸控熱區

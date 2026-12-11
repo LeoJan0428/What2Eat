@@ -1,0 +1,203 @@
+import React, { useEffect } from 'react';
+import {
+  BackHandler,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  type StyleProp,
+  StyleSheet,
+  useColorScheme,
+  View,
+  type ViewStyle,
+} from 'react-native';
+import { type Edge, SafeAreaView } from 'react-native-safe-area-context';
+import { colors } from '../../theme/colors';
+import { spacing } from '../../theme/spacing';
+import { AppText } from './AppText';
+
+export interface AppScreenProps {
+  children: React.ReactNode;
+  scroll?: boolean;
+  padded?: boolean;
+  edges?: Edge[];
+  title?: string;
+  onBack?: () => void;
+  onClose?: () => void;
+  onHardwareBack?: () => boolean;
+  contentContainerStyle?: StyleProp<ViewStyle>;
+  style?: StyleProp<ViewStyle>;
+  testID?: string;
+}
+
+const DEFAULT_EDGES: Edge[] = ['top', 'bottom', 'left', 'right'];
+
+export function AppScreen({
+  children,
+  scroll = true,
+  padded = true,
+  edges = DEFAULT_EDGES,
+  title,
+  onBack,
+  onClose,
+  onHardwareBack,
+  contentContainerStyle,
+  style,
+  testID,
+}: AppScreenProps): React.ReactElement {
+  const scheme = useColorScheme();
+  const theme = scheme === 'dark' ? colors.dark : colors.light;
+
+  useEffect(() => {
+    if (Platform.OS !== 'android') {
+      return undefined;
+    }
+    if (!onHardwareBack && !onBack && !onClose) {
+      return undefined;
+    }
+
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (onHardwareBack) {
+        return onHardwareBack();
+      }
+      if (onBack) {
+        onBack();
+        return true;
+      }
+      if (onClose) {
+        onClose();
+        return true;
+      }
+      return false;
+    });
+
+    return () => {
+      subscription.remove();
+    };
+  }, [onBack, onClose, onHardwareBack]);
+
+  const showHeader = Boolean(title || onBack || onClose);
+
+  const body = scroll ? (
+    <ScrollView
+      keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={[
+        styles.scrollContent,
+        padded ? styles.padded : null,
+        contentContainerStyle,
+      ]}
+    >
+      {children}
+    </ScrollView>
+  ) : (
+    <View style={[styles.flex, padded ? styles.padded : null, contentContainerStyle]}>
+      {children}
+    </View>
+  );
+
+  return (
+    <SafeAreaView
+      testID={testID}
+      edges={edges}
+      style={[styles.flex, { backgroundColor: theme.background }, style]}
+    >
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+        {showHeader ? (
+          <View style={[styles.header, { borderBottomColor: theme.border }]}>
+            <View style={styles.headerSide}>
+              {onBack ? (
+                <Pressable
+                  onPress={onBack}
+                  hitSlop={6}
+                  accessibilityRole="button"
+                  accessibilityLabel="返回上一頁"
+                  style={({ pressed }) => [
+                    styles.navButton,
+                    pressed ? styles.navPressed : null,
+                  ]}
+                >
+                  <AppText variant="title" weight="bold">
+                    {'<'}
+                  </AppText>
+                </Pressable>
+              ) : null}
+            </View>
+            <View style={styles.headerCenter}>
+              {title ? (
+                <AppText variant="title" align="center" numberOfLines={1}>
+                  {title}
+                </AppText>
+              ) : null}
+            </View>
+            <View style={[styles.headerSide, styles.headerRight]}>
+              {onClose ? (
+                <Pressable
+                  onPress={onClose}
+                  hitSlop={6}
+                  accessibilityRole="button"
+                  accessibilityLabel="關閉視窗"
+                  style={({ pressed }) => [
+                    styles.navButton,
+                    pressed ? styles.navPressed : null,
+                  ]}
+                >
+                  <AppText variant="title" weight="bold">
+                    {'✕'}
+                  </AppText>
+                </Pressable>
+              ) : null}
+            </View>
+          </View>
+        ) : null}
+        {body}
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: {
+    flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
+  },
+  padded: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
+  },
+  header: {
+    minHeight: spacing.touchTargetMin + spacing.sm,
+    paddingHorizontal: spacing.sm,
+    borderBottomWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  headerSide: {
+    width: spacing.touchTargetMin,
+    alignItems: 'flex-start',
+    justifyContent: 'center',
+  },
+  headerRight: {
+    alignItems: 'flex-end',
+  },
+  headerCenter: {
+    flex: 1,
+    paddingHorizontal: spacing.xs,
+  },
+  navButton: {
+    minWidth: spacing.touchTargetMin,
+    minHeight: spacing.touchTargetMin,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 12,
+  },
+  navPressed: {
+    opacity: 0.65,
+  },
+});
