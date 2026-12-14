@@ -154,6 +154,8 @@ const styles = StyleSheet.create({
   },
   wrapper: {
     width: '100%',
+    maxWidth: 480,
+    alignSelf: 'center',
   },
   sheetWrapper: {
     maxHeight: '88%',

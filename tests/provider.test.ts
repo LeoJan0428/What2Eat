@@ -2,6 +2,8 @@ import {
   buildGoogleMapsUrl,
   fetchOsmNearbyRestaurants,
   HybridRestaurantProvider,
+  parseCoordinatesFromInput,
+  reverseGeocodeLocation,
   searchLocationsByQuery,
 } from '../src/api';
 import { inferOsmRestaurantMetadata, YUNTECH_CENTER } from '../src/engine';
@@ -160,6 +162,38 @@ describe('OSM 免費資料源推斷與轉換 (osmProvider)', () => {
     expect(gpsSkippedUrl).toBe(
       `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('一蘭拉麵')}`,
     );
+  });
+
+  it('parseCoordinatesFromInput 與 reverseGeocodeLocation 支援直接座標與 Google Maps 網址解析', async () => {
+    const plain = parseCoordinatesFromInput('25.0478, 121.5170');
+    expect(plain?.latitude).toBeCloseTo(25.0478, 4);
+    expect(plain?.longitude).toBeCloseTo(121.517, 4);
+
+    const gmaps = parseCoordinatesFromInput(
+      'https://www.google.com/maps/place/Test/@24.1788,120.6468,17z',
+    );
+    expect(gmaps?.latitude).toBeCloseTo(24.1788, 4);
+    expect(gmaps?.longitude).toBeCloseTo(120.6468, 4);
+
+    expect(parseCoordinatesFromInput('台北車站')).toBeNull();
+
+    const mockReverseFetch: typeof fetch = async () =>
+      ({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          address: { city: '臺北市', suburb: '中正區', road: '忠孝西路一段' },
+        }),
+      }) as Response;
+
+    const label = await reverseGeocodeLocation(25.0478, 121.517, mockReverseFetch);
+    expect(label).toBe('臺北市中正區忠孝西路一段');
+
+    const failFetch: typeof fetch = async () => {
+      throw new Error('network down');
+    };
+    const fallback = await reverseGeocodeLocation(25.0478, 121.517, failFetch);
+    expect(fallback).toContain('25.0478');
   });
 });
 
