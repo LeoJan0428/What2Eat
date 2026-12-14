@@ -95,6 +95,14 @@ export function DecisionSessionProvider({
     setHasRefreshedTopThree(false);
     engine.updateCriteria({
       ...createDefaultFilterCriteria(),
+      maxPriceTwd: undefined,
+      priceRanges: [],
+      mealSlot: undefined,
+      availableMinutes: undefined,
+      openAtMinute: undefined,
+      dayOfWeek: undefined,
+      maxTravelMinutes: undefined,
+      sensoryTarget: undefined,
       origin: savedOrigin,
       travelMode,
       blockedRestaurantIds,
@@ -152,6 +160,15 @@ export function DecisionSessionProvider({
     setActiveDecisionToken((prev) => prev + 1);
   }, [engine]);
 
+  const selectWheelWinner = useCallback(
+    (chosen: RestaurantCardDTO, blameMessage?: string) => {
+      engine.selectWheelWinner(chosen, blameMessage);
+      setResultSource('wheel');
+      setActiveDecisionToken((prev) => prev + 1);
+    },
+    [engine],
+  );
+
   const triggerRegretReroll = useCallback(() => {
     engine.triggerRegretReroll();
     setResultSource('reroll');
@@ -171,6 +188,7 @@ export function DecisionSessionProvider({
     chooseTournamentSide,
     selectDirectly,
     spinWheel,
+    selectWheelWinner,
     triggerRegretReroll,
   };
 

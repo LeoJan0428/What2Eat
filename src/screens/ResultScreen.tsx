@@ -1,7 +1,7 @@
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import * as Clipboard from 'expo-clipboard';
 import React, { useEffect, useRef, useState } from 'react';
-import { Linking, Share } from 'react-native';
+import { Image, Share } from 'react-native';
 import { buildGoogleMapsUrl } from '../api/osmProvider';
 import { formatCategoryLabel, formatCuisineLabel } from '../components/composite';
 import {
@@ -17,6 +17,7 @@ import { haversineDistanceMeters } from '../engine/geo';
 import type { RootStackParamList } from '../navigation/types';
 import { useUserPrefsStore } from '../store';
 import { spacing, useAppTheme } from '../theme';
+import { openExternalUrl } from '../utils/openExternalUrl';
 
 export interface ResultScreenProps {
   navigation: NativeStackNavigationProp<RootStackParamList, 'Result'>;
@@ -37,6 +38,7 @@ export function ResultScreen({
   } = useDecisionSession();
 
   const recordSelection = useUserPrefsStore((s) => s.recordSelection);
+  const revertSelection = useUserPrefsStore((s) => s.revertSelection);
   const blockRestaurant = useUserPrefsStore((s) => s.blockRestaurant);
 
   const recordedTokenRef = useRef<number>(-1);
@@ -46,6 +48,7 @@ export function ResultScreen({
   const chosen = selectedResult?.chosen ?? null;
 
   useEffect(() => {
+    setFeedbackMessage(null);
     if (chosen && activeDecisionToken !== recordedTokenRef.current) {
       recordedTokenRef.current = activeDecisionToken;
       recordSelection(chosen);
@@ -55,7 +58,7 @@ export function ResultScreen({
   if (!chosen || !selectedResult) {
     return (
       <AppScreen title="開獎結果" onClose={() => navigation.popToTop()}>
-        <AppCard>
+        <AppCard retro>
           <AppText variant="title" weight="bold" style={{ marginBottom: spacing.xs }}>
             尚未鎖定開獎結果
           </AppText>
@@ -87,7 +90,7 @@ export function ResultScreen({
   const canRegret = !regretUsed && candidates.length > 1;
 
   const handleOpenMaps = () => {
-    void Linking.openURL(buildGoogleMapsUrl(chosen));
+    openExternalUrl(buildGoogleMapsUrl(chosen));
   };
 
   const handleShare = async () => {
@@ -109,13 +112,26 @@ export function ResultScreen({
     const url = `https://www.google.com/search?q=${encodeURIComponent(
       `${chosen.name} 外送 外帶`,
     )}`;
-    void Linking.openURL(url);
+    openExternalUrl(url);
+  };
+
+  const handleRegretReroll = () => {
+    if (!canRegret) {
+      return;
+    }
+    revertSelection(chosen.id);
+    setFeedbackMessage(null);
+    triggerRegretReroll();
   };
 
   const handleConfirmSeal = () => {
+    revertSelection(chosen.id);
     blockRestaurant(chosen);
     setSealModalOpen(false);
-    navigation.navigate('Recommend');
+    navigation.reset({
+      index: 1,
+      routes: [{ name: 'Home' }, { name: 'Recommend' }],
+    });
   };
 
   return (
@@ -125,33 +141,47 @@ export function ResultScreen({
       onClose={() => navigation.popToTop()}
     >
       <AppCard
+        retro
         style={{
           backgroundColor: theme.peachAccent,
-          borderColor: theme.ink,
-          borderWidth: 2,
           marginBottom: spacing.md,
         }}
       >
-        <AppBox
-          bg={regretUsed ? 'slateSurface' : 'primaryGold'}
-          borderColor="ink"
-          borderWidth={1.5}
-          radius={99}
-          paddingH={12}
-          paddingV={4}
-          style={{ alignSelf: 'flex-start', marginBottom: spacing.sm }}
-        >
-          <AppText variant="label" weight="bold">
-            {regretUsed ? '重抽結果' : '今日中選'}
-          </AppText>
-        </AppBox>
+        <AppBox row align="center" justify="space-between" gap={spacing.sm}>
+          <AppBox flex={1}>
+            <AppBox
+              bg={regretUsed ? 'slateSurface' : 'primaryGold'}
+              borderColor="ink"
+              borderWidth={1.5}
+              radius={99}
+              paddingH={12}
+              paddingV={4}
+              style={{ alignSelf: 'flex-start', marginBottom: spacing.sm }}
+            >
+              <AppText variant="label" weight="bold" tone="ink">
+                {regretUsed ? '重抽結果' : '今日中選'}
+              </AppText>
+            </AppBox>
 
-        <AppText variant="h1" weight="bold">
-          開飯啦！
-        </AppText>
-        <AppText variant="body" weight="semibold" style={{ marginBottom: spacing.md }}>
-          今天就吃這一家。
-        </AppText>
+            <AppText variant="h1" weight="bold">
+              開飯啦！
+            </AppText>
+            <AppText variant="body" weight="semibold">
+              今天就吃這一家。
+            </AppText>
+          </AppBox>
+
+          <Image
+            source={
+              regretUsed
+                ? require('../../assets/figma/dish-rice.png')
+                : require('../../assets/figma/dish-noodle.png')
+            }
+            accessibilityLabel="開獎餐點插畫"
+            style={{ width: 96, height: 96 }}
+            resizeMode="contain"
+          />
+        </AppBox>
 
         <AppCard
           elevated={false}
@@ -159,6 +189,7 @@ export function ResultScreen({
             backgroundColor: theme.card,
             borderColor: theme.ink,
             borderWidth: 1.5,
+            marginTop: spacing.sm,
             marginBottom: spacing.sm + 4,
           }}
         >
@@ -193,6 +224,7 @@ export function ResultScreen({
           borderWidth={1.5}
           radius={12}
           padding={spacing.sm}
+          style={{ borderStyle: 'dashed' }}
         >
           <AppText variant="caption" weight="bold" align="center">
             {`✦ ${selectedResult.blameMessage || '你負責吃，演算法扛責。'}`}
@@ -216,7 +248,7 @@ export function ResultScreen({
       ) : null}
 
       <AppButton
-        label="出發導航／查看 Google Maps 評論與照片"
+        label="Google Maps 導航與評論 ↗"
         variant="gold"
         size="lg"
         fullWidth
@@ -263,7 +295,7 @@ export function ResultScreen({
           variant="outline"
           disabled={!canRegret}
           fullWidth
-          onPress={triggerRegretReroll}
+          onPress={handleRegretReroll}
           style={[
             { marginBottom: spacing.sm },
             !canRegret

@@ -51,7 +51,12 @@ export function AppChip({
       ? theme.slateBorder
       : theme.border;
 
-  const textTone = selected && tone === 'danger' ? 'inverse' : 'main';
+  const textTone =
+    selected && tone === 'danger'
+      ? 'inverse'
+      : selected
+        ? 'ink'
+        : 'main';
 
   return (
     <Pressable

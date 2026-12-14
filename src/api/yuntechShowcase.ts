@@ -211,8 +211,8 @@ const RAW_SEEDS: readonly ShowcaseSeedInput[] = [
   },
   {
     id: 'yt-14', name: '川味紅油抄手牛肉麵', priceRange: '$$', priceMinTwd: 115, priceMaxTwd: 185,
-    rating: 4.5, reviewCount: 410, tags: ['麻辣過癮', '不吃豬'],
-    cuisines: ['chinese', 'taiwanese'], categories: ['noodle', 'soup'], dietaryTags: ['no_pork'],
+    rating: 4.5, reviewCount: 410, tags: ['麻辣過癮', '經典紅油'],
+    cuisines: ['chinese', 'taiwanese'], categories: ['noodle', 'soup'], dietaryTags: [],
     diningFeatures: ['air_conditioned', 'solo_friendly', 'group_seating', 'dine_in', 'takeout'],
     mealSlots: ['lunch', 'dinner'], isSpicy: true, avgDiningMinutes: 28, deliverySupported: true,
     sensoryProfile: { warmth: 5, richness: 4, portion: 4 },

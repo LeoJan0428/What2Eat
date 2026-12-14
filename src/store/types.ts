@@ -34,6 +34,7 @@ export interface UserPrefsActions {
   setSavedOrigin: (origin: GeoPoint) => void;
   setTravelMode: (mode: TravelMode) => void;
   recordSelection: (restaurant: RestaurantCardDTO, now?: number) => void;
+  revertSelection: (restaurantId: string) => void;
   toggleFavorite: (restaurant: RestaurantCardDTO, now?: number) => void;
   blockRestaurant: (restaurant: RestaurantCardDTO, now?: number) => void;
   unblockRestaurant: (restaurantId: string) => void;

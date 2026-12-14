@@ -7,13 +7,11 @@ import {
   ScrollView,
   type StyleProp,
   StyleSheet,
-  useColorScheme,
   View,
   type ViewStyle,
 } from 'react-native';
 import { type Edge, SafeAreaView } from 'react-native-safe-area-context';
-import { colors } from '../../theme/colors';
-import { spacing } from '../../theme/spacing';
+import { spacing, useAppTheme } from '../../theme';
 import { AppText } from './AppText';
 
 export interface AppScreenProps {
@@ -70,8 +68,7 @@ export function AppScreen({
   style,
   testID,
 }: AppScreenProps): React.ReactElement {
-  const scheme = useColorScheme();
-  const theme = scheme === 'dark' ? colors.dark : colors.light;
+  const theme = useAppTheme();
 
   useEffect(() => {
     if (Platform.OS !== 'android') {
@@ -99,6 +96,7 @@ export function AppScreen({
       showsVerticalScrollIndicator={false}
       contentContainerStyle={[
         styles.scrollContent,
+        styles.frameConstraint,
         padded ? styles.padded : null,
         contentContainerStyle,
       ]}
@@ -106,7 +104,14 @@ export function AppScreen({
       {children}
     </ScrollView>
   ) : (
-    <View style={[styles.flex, padded ? styles.padded : null, contentContainerStyle]}>
+    <View
+      style={[
+        styles.flex,
+        styles.frameConstraint,
+        padded ? styles.padded : null,
+        contentContainerStyle,
+      ]}
+    >
       {children}
     </View>
   );
@@ -122,54 +127,56 @@ export function AppScreen({
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         {showHeader ? (
-          <View style={[styles.header, { borderBottomColor: theme.border }]}>
-            <View style={styles.headerSide}>
-              {onBack ? (
-                <Pressable
-                  onPress={onBack}
-                  hitSlop={6}
-                  accessibilityRole="button"
-                  accessibilityLabel="返回上一頁"
-                  style={({ pressed }) => [
-                    styles.navButton,
-                    pressed ? styles.navPressed : null,
-                  ]}
-                >
-                  <AppText variant="title" weight="bold">
-                    {'<'}
+          <View style={[styles.headerWrapper, { borderBottomColor: theme.border }]}>
+            <View style={[styles.header, styles.frameConstraint]}>
+              <View style={styles.headerSide}>
+                {onBack ? (
+                  <Pressable
+                    onPress={onBack}
+                    hitSlop={6}
+                    accessibilityRole="button"
+                    accessibilityLabel="返回上一頁"
+                    style={({ pressed }) => [
+                      styles.navButton,
+                      pressed ? styles.navPressed : null,
+                    ]}
+                  >
+                    <AppText variant="title" weight="bold">
+                      {'<'}
+                    </AppText>
+                  </Pressable>
+                ) : null}
+              </View>
+              <View style={styles.headerCenter}>
+                {title ? (
+                  <AppText variant="title" align="center" numberOfLines={1}>
+                    {title}
                   </AppText>
-                </Pressable>
-              ) : null}
-            </View>
-            <View style={styles.headerCenter}>
-              {title ? (
-                <AppText variant="title" align="center" numberOfLines={1}>
-                  {title}
-                </AppText>
-              ) : null}
-              {subtitle ? (
-                <AppText variant="label" tone="muted" align="center" numberOfLines={1}>
-                  {subtitle}
-                </AppText>
-              ) : null}
-            </View>
-            <View style={[styles.headerSide, styles.headerRight]}>
-              {onClose ? (
-                <Pressable
-                  onPress={onClose}
-                  hitSlop={6}
-                  accessibilityRole="button"
-                  accessibilityLabel="關閉視窗"
-                  style={({ pressed }) => [
-                    styles.navButton,
-                    pressed ? styles.navPressed : null,
-                  ]}
-                >
-                  <AppText variant="title" weight="bold">
-                    {'✕'}
+                ) : null}
+                {subtitle ? (
+                  <AppText variant="label" tone="muted" align="center" numberOfLines={1}>
+                    {subtitle}
                   </AppText>
-                </Pressable>
-              ) : null}
+                ) : null}
+              </View>
+              <View style={[styles.headerSide, styles.headerRight]}>
+                {onClose ? (
+                  <Pressable
+                    onPress={onClose}
+                    hitSlop={6}
+                    accessibilityRole="button"
+                    accessibilityLabel="關閉視窗"
+                    style={({ pressed }) => [
+                      styles.navButton,
+                      pressed ? styles.navPressed : null,
+                    ]}
+                  >
+                    <AppText variant="title" weight="bold">
+                      {'✕'}
+                    </AppText>
+                  </Pressable>
+                ) : null}
+              </View>
             </View>
           </View>
         ) : null}
@@ -181,7 +188,7 @@ export function AppScreen({
               { borderTopColor: theme.border, backgroundColor: theme.surfaceWarm },
             ]}
           >
-            {footer}
+            <View style={styles.frameConstraint}>{footer}</View>
           </View>
         ) : null}
       </KeyboardAvoidingView>
@@ -193,6 +200,11 @@ const styles = StyleSheet.create({
   flex: {
     flex: 1,
   },
+  frameConstraint: {
+    width: '100%',
+    maxWidth: 480,
+    alignSelf: 'center',
+  },
   scrollContent: {
     flexGrow: 1,
   },
@@ -200,10 +212,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.md,
   },
+  headerWrapper: {
+    borderBottomWidth: 1,
+  },
   header: {
     minHeight: spacing.touchTargetMin + spacing.sm,
     paddingHorizontal: spacing.sm,
-    borderBottomWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',

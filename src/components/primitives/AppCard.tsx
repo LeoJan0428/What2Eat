@@ -4,18 +4,17 @@ import {
   Pressable,
   type StyleProp,
   StyleSheet,
-  useColorScheme,
   View,
   type ViewStyle,
 } from 'react-native';
-import { colors } from '../../theme/colors';
-import { spacing } from '../../theme/spacing';
+import { colors, spacing, useAppTheme } from '../../theme';
 
 export interface AppCardProps {
   children: React.ReactNode;
   onPress?: () => void;
   padded?: boolean;
   elevated?: boolean;
+  retro?: boolean;
   accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
   testID?: string;
@@ -52,21 +51,33 @@ export function AppCard({
   onPress,
   padded = true,
   elevated = true,
+  retro = false,
   accessibilityLabel,
   style,
   testID,
 }: AppCardProps): React.ReactElement {
-  const scheme = useColorScheme();
-  const theme = scheme === 'dark' ? colors.dark : colors.light;
+  const theme = useAppTheme();
+
+  const retroShadow: ViewStyle = retro
+    ? Platform.OS === 'android'
+      ? { elevation: 4 }
+      : {
+          shadowColor: theme.ink,
+          shadowOffset: { width: 0, height: 4 },
+          shadowOpacity: 0.18,
+          shadowRadius: 0,
+        }
+    : getCardShadowStyle(elevated);
 
   const baseStyle: StyleProp<ViewStyle> = [
     styles.card,
     {
       backgroundColor: theme.card,
-      borderColor: theme.border,
+      borderColor: retro ? theme.ink : theme.border,
+      borderWidth: retro ? 2 : 1,
     },
     padded ? styles.padded : null,
-    getCardShadowStyle(elevated),
+    retroShadow,
     style,
   ];
 

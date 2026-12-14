@@ -4,13 +4,13 @@ import {
   Text,
   type TextProps,
   type TextStyle,
-  useColorScheme,
 } from 'react-native';
-import { colors, type ThemeColors } from '../../theme/colors';
+import { colors, type ThemeColors, useAppTheme } from '../../theme';
 
 export type AppTextVariant = 'h1' | 'h2' | 'title' | 'body' | 'caption' | 'label';
 export type AppTextTone =
   | 'main'
+  | 'ink'
   | 'muted'
   | 'primary'
   | 'inverse'
@@ -52,6 +52,8 @@ const WEIGHT_MAP: Record<AppTextWeight, TextStyle['fontWeight']> = {
 
 export function resolveTextColor(tone: AppTextTone, theme: ThemeColors): string {
   switch (tone) {
+    case 'ink':
+      return theme.inkOnGold;
     case 'muted':
       return theme.textMuted;
     case 'primary':
@@ -79,8 +81,7 @@ export function AppText({
   children,
   ...rest
 }: AppTextProps): React.ReactElement {
-  const scheme = useColorScheme();
-  const theme = scheme === 'dark' ? colors.dark : colors.light;
+  const theme = useAppTheme();
 
   return (
     <Text

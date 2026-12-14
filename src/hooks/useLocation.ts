@@ -49,15 +49,18 @@ export function useLocation(): UseLocationResult {
         accuracy: Location.Accuracy.Balanced,
       });
 
-      let label = '目前 GPS 位置';
+      let label = `目前定位 (${position.coords.latitude.toFixed(3)}, ${position.coords.longitude.toFixed(3)})`;
       try {
         const geocoded = await Location.reverseGeocodeAsync({
           latitude: position.coords.latitude,
           longitude: position.coords.longitude,
         });
-        label = formatReverseGeocodeLabel(geocoded[0]);
+        const formatted = formatReverseGeocodeLabel(geocoded[0]);
+        if (formatted !== '目前 GPS 位置') {
+          label = formatted;
+        }
       } catch {
-        label = '目前 GPS 位置';
+        // Retain coordinate label fallback when reverse geocode is unavailable (e.g. Web)
       }
 
       return {

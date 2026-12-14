@@ -1,8 +1,8 @@
 import React from 'react';
-import { Linking } from 'react-native';
 import { buildGoogleMapsUrl } from '../../api/osmProvider';
-import { spacing } from '../../theme';
+import { spacing, useAppTheme } from '../../theme';
 import type { RestaurantCardDTO, TravelMode } from '../../types/restaurant.dto';
+import { openExternalUrl } from '../../utils/openExternalUrl';
 import { AppBox, AppCard, AppText } from '../primitives';
 import { formatCategoryLabel, formatCuisineLabel } from './filterOptions';
 
@@ -21,32 +21,35 @@ export function RestaurantTopCard({
   isRecent,
   onSelect,
 }: RestaurantTopCardProps): React.ReactElement {
+  const theme = useAppTheme();
+
   const travelLabel =
     travelMode === 'scooter'
       ? `騎車 ${restaurant.walkingTimeMinutes} 分鐘`
       : `步行 ${restaurant.walkingTimeMinutes} 分鐘`;
 
-  const primaryType =
-    restaurant.categories[0]
-      ? formatCategoryLabel(restaurant.categories[0])
-      : restaurant.cuisines[0]
-        ? formatCuisineLabel(restaurant.cuisines[0])
-        : '精選餐廳';
+  const primaryType = restaurant.categories[0]
+    ? formatCategoryLabel(restaurant.categories[0])
+    : restaurant.cuisines[0]
+      ? formatCuisineLabel(restaurant.cuisines[0])
+      : '精選餐廳';
 
   const handleOpenGoogleMaps = () => {
-    void Linking.openURL(buildGoogleMapsUrl(restaurant));
+    openExternalUrl(buildGoogleMapsUrl(restaurant));
   };
 
   return (
-    <AppCard
-      onPress={() => onSelect(restaurant)}
-      accessibilityLabel={`選擇 ${restaurant.name}`}
-      style={{ borderWidth: 1.5 }}
-    >
-      <AppBox row gap={spacing.sm + 4} align="flex-start">
+    <AppCard retro>
+      <AppBox
+        row
+        gap={spacing.sm + 4}
+        align="flex-start"
+        onPress={() => onSelect(restaurant)}
+        accessibilityLabel={`選擇 ${restaurant.name}`}
+      >
         <AppBox
           bg="primaryLight"
-          borderColor="border"
+          borderColor="ink"
           borderWidth={1.5}
           radius={14}
           align="center"
@@ -109,36 +112,66 @@ export function RestaurantTopCard({
             ) : null}
           </AppBox>
 
-          <AppBox row wrap align="center" justify="space-between" gap={spacing.xs}>
-            <AppBox row wrap gap={spacing.xs} style={{ flex: 1 }}>
-              {restaurant.tags.slice(0, 2).map((tag) => (
-                <AppBox
-                  key={tag}
-                  bg="surfaceWarm"
-                  borderColor="border"
-                  borderWidth={1}
-                  radius={99}
-                  paddingH={8}
-                  paddingV={2}
-                >
-                  <AppText variant="label" tone="muted" numberOfLines={1}>
-                    {tag}
-                  </AppText>
-                </AppBox>
-              ))}
-            </AppBox>
-
-            <AppBox
-              onPress={handleOpenGoogleMaps}
-              accessibilityLabel={`查看 ${restaurant.name} Google 評論`}
-              paddingH={6}
-              paddingV={4}
-            >
-              <AppText variant="label" weight="bold" tone="primary">
-                查看 Google 評論 ↗
-              </AppText>
-            </AppBox>
+          <AppBox row wrap gap={spacing.xs}>
+            {restaurant.tags.slice(0, 2).map((tag) => (
+              <AppBox
+                key={tag}
+                bg="surfaceWarm"
+                borderColor="border"
+                borderWidth={1}
+                radius={99}
+                paddingH={8}
+                paddingV={2}
+              >
+                <AppText variant="label" tone="muted" numberOfLines={1}>
+                  {tag}
+                </AppText>
+              </AppBox>
+            ))}
           </AppBox>
+        </AppBox>
+      </AppBox>
+
+      <AppBox
+        row
+        align="center"
+        justify="space-between"
+        gap={spacing.xs}
+        style={{
+          marginTop: spacing.sm,
+          paddingTop: spacing.xs + 2,
+          borderTopWidth: 1,
+          borderTopColor: theme.border,
+        }}
+      >
+        <AppBox
+          onPress={handleOpenGoogleMaps}
+          accessibilityLabel={`查看 ${restaurant.name} Google 評論`}
+          paddingH={8}
+          paddingV={6}
+          radius={99}
+          bg="slateSurface"
+          borderColor="slateBorder"
+          borderWidth={1}
+        >
+          <AppText variant="label" weight="bold">
+            查看 Google 評論 ↗
+          </AppText>
+        </AppBox>
+
+        <AppBox
+          onPress={() => onSelect(restaurant)}
+          accessibilityLabel={`直接選定 ${restaurant.name}`}
+          paddingH={12}
+          paddingV={6}
+          radius={99}
+          bg="primaryGold"
+          borderColor="ink"
+          borderWidth={1.5}
+        >
+          <AppText variant="label" weight="bold" tone="ink">
+            就吃這家 →
+          </AppText>
         </AppBox>
       </AppBox>
     </AppCard>

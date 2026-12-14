@@ -48,6 +48,7 @@ export interface UseDecisionEngineResult {
   startTournament: () => void;
   chooseTournamentSide: (winnerId: string) => void;
   spinWheel: () => void;
+  selectWheelWinner: (chosen: RestaurantCardDTO, blameMessage?: string) => void;
   triggerRegretReroll: () => void;
   selectDirectly: (restaurant: RestaurantCardDTO) => void;
 }
@@ -175,6 +176,17 @@ export function useDecisionEngine(
     }
   }, [filterResult.candidates]);
 
+  const selectWheelWinner = useCallback(
+    (chosen: RestaurantCardDTO, blameMessage?: string) => {
+      setSelectedResult({
+        chosen,
+        blameMessage: blameMessage ?? '命運輪盤已定案，不用再問意見了！',
+      });
+      setRegretUsed(false);
+    },
+    [],
+  );
+
   const triggerRegretReroll = useCallback(() => {
     if (regretUsed || !selectedResult) {
       return;
@@ -216,6 +228,7 @@ export function useDecisionEngine(
     startTournament,
     chooseTournamentSide,
     spinWheel,
+    selectWheelWinner,
     triggerRegretReroll,
     selectDirectly,
   };

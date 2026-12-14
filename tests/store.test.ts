@@ -77,6 +77,24 @@ describe('Ticket-004 Zustand Store & Filter Metadata Tests', () => {
     expect(useUserPrefsStore.getState().getBlockedIds()).toEqual([]);
   });
 
+  it('revertSelection 可回退反悔前的誤記星星，且 blockRestaurant 會同時取消收藏', () => {
+    const store = useUserPrefsStore.getState();
+    store.recordSelection(sampleA, 1_000);
+    expect(useUserPrefsStore.getState().favoriteStamps[sampleA.id]?.selectedCount).toBe(1);
+
+    store.revertSelection(sampleA.id);
+    expect(useUserPrefsStore.getState().favoriteStamps[sampleA.id]).toBeUndefined();
+    expect(useUserPrefsStore.getState().getRecentRestaurantIds(1_500)).toEqual([]);
+
+    store.recordSelection(sampleB, 2_000);
+    store.toggleFavorite(sampleB, 2_000);
+    expect(useUserPrefsStore.getState().favoriteStamps[sampleB.id]?.favorited).toBe(true);
+
+    store.blockRestaurant(sampleB, 3_000);
+    expect(useUserPrefsStore.getState().favoriteStamps[sampleB.id]?.favorited).toBe(false);
+    expect(useUserPrefsStore.getState().getBlockedIds()).toEqual([sampleB.id]);
+  });
+
   it('countActiveDrawerFilters 正確計算 6 組抽屜已啟用條件數', () => {
     const criteria = createDefaultFilterCriteria();
     expect(countActiveDrawerFilters(criteria)).toBe(0);

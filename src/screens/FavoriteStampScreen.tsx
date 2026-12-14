@@ -1,6 +1,7 @@
 import type { RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useMemo, useState } from 'react';
+import { Image } from 'react-native';
 import {
   AppBox,
   AppButton,
@@ -57,6 +58,7 @@ export function FavoriteStampScreen({
       title="回訪收藏"
       subtitle="What2Eat"
       onBack={() => navigation.goBack()}
+      contentContainerStyle={{ paddingBottom: spacing.xl }}
       footer={
         <AppButton
           label={route.params?.restaurantId ? '← 返回開獎結果' : '← 返回'}
@@ -70,10 +72,9 @@ export function FavoriteStampScreen({
       {activeRecord ? (
         <AppBox gap={spacing.md}>
           <AppCard
+            retro
             style={{
               backgroundColor: theme.peachAccent,
-              borderColor: theme.ink,
-              borderWidth: 2,
             }}
           >
             <AppBox row align="center" justify="space-between" style={{ marginBottom: spacing.sm }}>
@@ -96,12 +97,22 @@ export function FavoriteStampScreen({
               />
             </AppBox>
 
-            <AppText variant="h1" weight="bold">
-              這家常被選！
-            </AppText>
-            <AppText variant="body" weight="semibold" style={{ marginBottom: spacing.md }}>
-              每次選中，都是一顆星。
-            </AppText>
+            <AppBox row align="center" justify="space-between" gap={spacing.sm}>
+              <AppBox flex={1}>
+                <AppText variant="h1" weight="bold">
+                  這家常被選！
+                </AppText>
+                <AppText variant="body" weight="semibold">
+                  每次選中，都是一顆星。
+                </AppText>
+              </AppBox>
+              <Image
+                source={require('../../assets/figma/retro-star.png')}
+                accessibilityLabel="復古大星星貼紙"
+                style={{ width: 82, height: 82 }}
+                resizeMode="contain"
+              />
+            </AppBox>
 
             <AppBox
               bg="card"
@@ -109,6 +120,7 @@ export function FavoriteStampScreen({
               borderWidth={1.5}
               radius={14}
               padding={spacing.sm + 4}
+              style={{ marginTop: spacing.sm }}
             >
               <AppText variant="title" weight="bold" numberOfLines={2}>
                 {activeRecord.restaurant.name}
@@ -118,7 +130,7 @@ export function FavoriteStampScreen({
 
           <AppBox row gap={spacing.sm}>
             <AppBox flex={1}>
-              <AppCard style={{ alignItems: 'center', borderWidth: 1.5, borderColor: theme.ink }}>
+              <AppCard retro style={{ alignItems: 'center' }}>
                 <AppText variant="label" tone="muted">
                   選中次數
                 </AppText>
@@ -128,7 +140,7 @@ export function FavoriteStampScreen({
               </AppCard>
             </AppBox>
             <AppBox flex={1}>
-              <AppCard style={{ alignItems: 'center', borderWidth: 1.5, borderColor: theme.ink }}>
+              <AppCard retro style={{ alignItems: 'center' }}>
                 <AppText variant="label" tone="muted">
                   累積星星
                 </AppText>
@@ -140,10 +152,9 @@ export function FavoriteStampScreen({
           </AppBox>
 
           <AppCard
+            retro
             style={{
               backgroundColor: theme.surfaceWarm,
-              borderColor: theme.ink,
-              borderWidth: 1.5,
             }}
           >
             <AppBox row align="center" justify="space-between" style={{ marginBottom: spacing.xs }}>
@@ -158,7 +169,7 @@ export function FavoriteStampScreen({
                 paddingH={10}
                 paddingV={2}
               >
-                <AppText variant="caption" weight="bold">
+                <AppText variant="caption" weight="bold" tone="ink">
                   {`${starCount} / ${STAMP_MILESTONE_TARGET}`}
                 </AppText>
               </AppBox>
@@ -183,7 +194,7 @@ export function FavoriteStampScreen({
                     radius={14}
                     paddingV={12}
                   >
-                    <AppText variant="title" weight="bold">
+                    <AppText variant="title" weight="bold" tone={filled ? 'ink' : 'muted'}>
                       {filled ? '★' : '☆'}
                     </AppText>
                   </AppBox>
@@ -208,7 +219,7 @@ export function FavoriteStampScreen({
           </AppCard>
         </AppBox>
       ) : (
-        <AppCard>
+        <AppCard retro>
           <AppText variant="title" weight="bold" style={{ marginBottom: spacing.xs }}>
             目前尚未累積任何集星紀錄
           </AppText>

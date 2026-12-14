@@ -2,14 +2,13 @@ import React from 'react';
 import {
   ActivityIndicator,
   type Insets,
+  Platform,
   Pressable,
   type StyleProp,
   StyleSheet,
-  useColorScheme,
   type ViewStyle,
 } from 'react-native';
-import { colors } from '../../theme/colors';
-import { spacing } from '../../theme/spacing';
+import { colors, spacing, useAppTheme } from '../../theme';
 import { AppText } from './AppText';
 
 export type AppButtonVariant =
@@ -53,9 +52,20 @@ export function AppButton({
   style,
   testID,
 }: AppButtonProps): React.ReactElement {
-  const scheme = useColorScheme();
-  const theme = scheme === 'dark' ? colors.dark : colors.light;
+  const theme = useAppTheme();
   const isDisabled = disabled || loading;
+
+  const retroShadow: ViewStyle =
+    variant === 'gold' || variant === 'outline'
+      ? Platform.OS === 'android'
+        ? { elevation: 3 }
+        : {
+            shadowColor: theme.ink,
+            shadowOffset: { width: 0, height: 3 },
+            shadowOpacity: 0.22,
+            shadowRadius: 0,
+          }
+      : {};
 
   const containerColors: Record<AppButtonVariant, ViewStyle> = {
     primary: {
@@ -93,8 +103,8 @@ export function AppButton({
   const labelTone =
     variant === 'primary' || variant === 'danger'
       ? 'inverse'
-      : variant === 'gold' || variant === 'outline' || variant === 'secondary'
-        ? 'main'
+      : variant === 'gold'
+        ? 'ink'
         : 'main';
 
   const indicatorColor =
@@ -115,6 +125,7 @@ export function AppButton({
         styles.base,
         size === 'lg' ? styles.sizeLg : styles.sizeMd,
         containerColors[variant],
+        retroShadow,
         fullWidth ? styles.fullWidth : null,
         isDisabled ? styles.disabled : null,
         pressed && !isDisabled ? styles.pressed : null,

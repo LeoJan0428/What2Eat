@@ -1,49 +1,129 @@
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Animated, Easing } from 'react-native';
+import Svg, { Circle, G, Path, Text as SvgText } from 'react-native-svg';
+import { spinScapegoatWheel } from '../../engine/decisionEngine';
 import { spacing, useAppTheme } from '../../theme';
 import type { RestaurantCardDTO } from '../../types/restaurant.dto';
 import { AppBox, AppButton, AppCard, AppText } from '../primitives';
 
 export interface DestinyWheelProps {
   candidates: readonly RestaurantCardDTO[];
-  onSpinAndSelect: () => void;
+  onWheelPicked: (chosen: RestaurantCardDTO, blameMessage: string) => void;
+}
+
+const WHEEL_SIZE = 264;
+const RADIUS = WHEEL_SIZE / 2;
+const CENTER = RADIUS;
+
+function polarToCartesian(
+  cx: number,
+  cy: number,
+  r: number,
+  angleDeg: number,
+): { x: number; y: number } {
+  const rad = ((angleDeg - 90) * Math.PI) / 180;
+  return {
+    x: cx + r * Math.cos(rad),
+    y: cy + r * Math.sin(rad),
+  };
+}
+
+function buildWedgePath(
+  cx: number,
+  cy: number,
+  r: number,
+  startDeg: number,
+  endDeg: number,
+): string {
+  const start = polarToCartesian(cx, cy, r, endDeg);
+  const end = polarToCartesian(cx, cy, r, startDeg);
+  const largeArcFlag = endDeg - startDeg <= 180 ? '0' : '1';
+  return [
+    `M ${cx} ${cy}`,
+    `L ${start.x.toFixed(2)} ${start.y.toFixed(2)}`,
+    `A ${r} ${r} 0 ${largeArcFlag} 0 ${end.x.toFixed(2)} ${end.y.toFixed(2)}`,
+    'Z',
+  ].join(' ');
+}
+
+function formatWedgeLabel(name: string): string {
+  return name.length > 6 ? `${name.slice(0, 5)}…` : name;
 }
 
 export function DestinyWheel({
   candidates,
-  onSpinAndSelect,
+  onWheelPicked,
 }: DestinyWheelProps): React.ReactElement {
   const theme = useAppTheme();
   const spinAnim = useRef(new Animated.Value(0)).current;
+  const totalRotationRef = useRef(0);
   const [spinning, setSpinning] = useState(false);
+  const [landedName, setLandedName] = useState<string | null>(null);
 
-  const visibleSlices = candidates.slice(0, 5);
+  const slices = useMemo(() => candidates.slice(0, 5), [candidates]);
+  const wedgeAngle = slices.length > 0 ? 360 / slices.length : 360;
+
+  const sliceColors = useMemo(
+    () => [
+      theme.primaryGold,
+      theme.slateSurface,
+      theme.peachAccent,
+      theme.card,
+      theme.primaryLight,
+    ],
+    [theme],
+  );
+
   const rotateInterpolate = spinAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: ['0deg', '1440deg'],
+    inputRange: [0, 36000],
+    outputRange: ['0deg', '36000deg'],
   });
 
   const handleSpin = () => {
-    if (spinning || visibleSlices.length === 0) {
+    if (spinning || slices.length === 0) {
       return;
     }
+    const picked = spinScapegoatWheel(slices);
+    if (!picked) {
+      return;
+    }
+
+    const winnerIdx = Math.max(
+      0,
+      slices.findIndex((item) => item.id === picked.chosen.id),
+    );
+    const wedgeCenterDeg = winnerIdx * wedgeAngle + wedgeAngle / 2;
+    const alignModDeg = (360 - (wedgeCenterDeg % 360)) % 360;
+    const currentMod = totalRotationRef.current % 360;
+    const deltaAlign = (alignModDeg - currentMod + 360) % 360;
+    const targetRotation = totalRotationRef.current + 360 * 5 + deltaAlign;
+
     setSpinning(true);
-    spinAnim.setValue(0);
+    setLandedName(null);
+    totalRotationRef.current = targetRotation;
 
     Animated.timing(spinAnim, {
-      toValue: 1,
-      duration: 950,
+      toValue: targetRotation,
+      duration: 1450,
       easing: Easing.out(Easing.cubic),
       useNativeDriver: false,
     }).start(() => {
-      setSpinning(false);
-      onSpinAndSelect();
+      setLandedName(picked.chosen.name);
+      setTimeout(() => {
+        setSpinning(false);
+        onWheelPicked(picked.chosen, picked.blameMessage);
+      }, 420);
     });
   };
 
   return (
-    <AppCard style={{ backgroundColor: theme.surfaceWarm, borderColor: theme.ink, borderWidth: 1.5 }}>
-      <AppBox row align="center" justify="space-between" style={{ marginBottom: spacing.md }}>
+    <AppCard retro style={{ backgroundColor: theme.surfaceWarm }}>
+      <AppBox
+        row
+        align="center"
+        justify="space-between"
+        style={{ marginBottom: spacing.md }}
+      >
         <AppBox>
           <AppText variant="label" tone="muted" weight="bold">
             代罪羔羊命運輪盤
@@ -60,8 +140,8 @@ export function DestinyWheel({
           paddingH={12}
           paddingV={6}
         >
-          <AppText variant="caption" weight="bold">
-            {`${visibleSlices.length} 家候選`}
+          <AppText variant="caption" weight="bold" tone="ink">
+            {`${slices.length} 家候選`}
           </AppText>
         </AppBox>
       </AppBox>
@@ -70,11 +150,11 @@ export function DestinyWheel({
         <AppBox
           bg="primary"
           borderColor="ink"
-          borderWidth={1.5}
+          borderWidth={2}
           radius={99}
-          paddingH={10}
-          paddingV={2}
-          style={{ marginBottom: -8, zIndex: 2 }}
+          paddingH={12}
+          paddingV={3}
+          style={{ marginBottom: -10, zIndex: 3 }}
         >
           <AppText variant="label" weight="bold" tone="inverse">
             ▼ 指針
@@ -83,44 +163,107 @@ export function DestinyWheel({
 
         <Animated.View
           style={{
-            width: 244,
-            height: 244,
-            borderRadius: 122,
-            borderWidth: 3,
-            borderColor: theme.ink,
-            backgroundColor: theme.card,
-            padding: spacing.md,
-            alignItems: 'center',
-            justifyContent: 'center',
+            width: WHEEL_SIZE,
+            height: WHEEL_SIZE,
+            borderRadius: RADIUS,
             transform: [{ rotate: rotateInterpolate }],
           }}
         >
-          <AppBox align="center" justify="center" gap={6} style={{ width: '100%' }}>
-            {visibleSlices.map((item, idx) => (
-              <AppBox
-                key={item.id}
-                row
-                align="center"
-                justify="center"
-                gap={6}
-                bg={idx % 2 === 0 ? 'primaryLight' : 'slateSurface'}
-                borderColor="border"
-                borderWidth={1}
-                radius={99}
-                paddingH={10}
-                paddingV={4}
-                style={{ maxWidth: 196 }}
+          <Svg width={WHEEL_SIZE} height={WHEEL_SIZE} viewBox={`0 0 ${WHEEL_SIZE} ${WHEEL_SIZE}`}>
+            <G>
+              {slices.length === 1 ? (
+                <Circle
+                  cx={CENTER}
+                  cy={CENTER}
+                  r={RADIUS - 4}
+                  fill={sliceColors[0]}
+                  stroke={theme.ink}
+                  strokeWidth={3}
+                />
+              ) : (
+                slices.map((item, idx) => {
+                  const startDeg = idx * wedgeAngle;
+                  const endDeg = (idx + 1) * wedgeAngle;
+                  const midDeg = startDeg + wedgeAngle / 2;
+                  const labelPos = polarToCartesian(
+                    CENTER,
+                    CENTER,
+                    RADIUS * 0.62,
+                    midDeg,
+                  );
+                  return (
+                    <G key={item.id}>
+                      <Path
+                        d={buildWedgePath(CENTER, CENTER, RADIUS - 4, startDeg, endDeg)}
+                        fill={sliceColors[idx % sliceColors.length]}
+                        stroke={theme.ink}
+                        strokeWidth={2.5}
+                      />
+                      <SvgText
+                        x={labelPos.x}
+                        y={labelPos.y}
+                        fill={theme.ink}
+                        fontSize={12}
+                        fontWeight="bold"
+                        textAnchor="middle"
+                        alignmentBaseline="middle"
+                        transform={`rotate(${midDeg}, ${labelPos.x}, ${labelPos.y})`}
+                      >
+                        {formatWedgeLabel(item.name)}
+                      </SvgText>
+                    </G>
+                  );
+                })
+              )}
+
+              <Circle
+                cx={CENTER}
+                cy={CENTER}
+                r={RADIUS - 4}
+                fill="none"
+                stroke={theme.ink}
+                strokeWidth={4}
+              />
+              <Circle
+                cx={CENTER}
+                cy={CENTER}
+                r={22}
+                fill={theme.card}
+                stroke={theme.ink}
+                strokeWidth={3}
+              />
+              <SvgText
+                x={CENTER}
+                y={CENTER + 1}
+                fill={theme.ink}
+                fontSize={11}
+                fontWeight="bold"
+                textAnchor="middle"
+                alignmentBaseline="middle"
               >
-                <AppText variant="label" weight="bold" tone="primary">
-                  {`0${idx + 1}`}
-                </AppText>
-                <AppText variant="caption" weight="semibold" numberOfLines={1} style={{ flexShrink: 1 }}>
-                  {item.name}
-                </AppText>
-              </AppBox>
-            ))}
-          </AppBox>
+                吃
+              </SvgText>
+            </G>
+          </Svg>
         </Animated.View>
+      </AppBox>
+
+      <AppBox row wrap justify="center" gap={6} style={{ marginBottom: spacing.md }}>
+        {slices.map((item, idx) => (
+          <AppBox
+            key={item.id}
+            bg="card"
+            borderColor="border"
+            borderWidth={1}
+            radius={99}
+            paddingH={8}
+            paddingV={3}
+          >
+            <AppText variant="label" tone="muted" numberOfLines={1}>
+              {`${idx + 1}. ${item.name}`}
+            </AppText>
+          </AppBox>
+        ))}
       </AppBox>
 
       <AppBox
@@ -132,7 +275,7 @@ export function DestinyWheel({
         style={{ marginBottom: spacing.md }}
       >
         <AppText variant="body" weight="bold" align="center">
-          你負責吃，演算法扛責。
+          {landedName ? `停在：${landedName}！` : '你負責吃，演算法扛責。'}
         </AppText>
         <AppText variant="caption" tone="muted" align="center">
           指針停在哪，今天就吃哪一家。
@@ -145,7 +288,7 @@ export function DestinyWheel({
         size="lg"
         fullWidth
         loading={spinning}
-        disabled={visibleSlices.length === 0}
+        disabled={slices.length === 0}
         onPress={handleSpin}
       />
     </AppCard>

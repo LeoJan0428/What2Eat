@@ -55,14 +55,27 @@ export function RecommendScreen({
     [criteria],
   );
   const isUnder100 = criteria.maxPriceTwd === 100;
+  const isOpenNow = criteria.openAtMinute !== undefined;
   const travelLabel = criteria.travelMode === 'scooter' ? '騎車' : '步行';
   const sourceLabel =
-    dataSource === 'osm' ? 'OSM 開放地圖即時資料' : '雲科精裝示範庫';
+    dataSource === 'osm' ? 'OSM 即時地圖' : '雲科精裝示範庫';
 
   const handleToggleUnder100 = () => {
     updateCriteria({
       maxPriceTwd: isUnder100 ? undefined : 100,
       priceRanges: isUnder100 ? [] : ['$'],
+    });
+  };
+
+  const handleToggleOpenNow = () => {
+    if (isOpenNow) {
+      updateCriteria({ openAtMinute: undefined, dayOfWeek: undefined });
+      return;
+    }
+    const now = new Date();
+    updateCriteria({
+      dayOfWeek: now.getDay(),
+      openAtMinute: now.getHours() * 60 + now.getMinutes(),
     });
   };
 
@@ -95,7 +108,7 @@ export function RecommendScreen({
     <AppScreen
       title="推薦與快篩"
       subtitle={origin.label}
-      onBack={() => navigation.goBack()}
+      onBack={() => navigation.navigate('Home')}
       footer={footer}
     >
       <AppBox
@@ -117,10 +130,9 @@ export function RecommendScreen({
       </AppBox>
 
       <AppCard
+        retro
         style={{
           backgroundColor: theme.peachAccent,
-          borderColor: theme.ink,
-          borderWidth: 1.5,
           marginBottom: spacing.md,
         }}
       >
@@ -152,6 +164,11 @@ export function RecommendScreen({
 
       <AppBox row wrap gap={spacing.xs} style={{ marginBottom: spacing.sm }}>
         <AppChip
+          label="營業中"
+          selected={isOpenNow}
+          onPress={handleToggleOpenNow}
+        />
+        <AppChip
           label="$ 百元內"
           selected={isUnder100}
           onPress={handleToggleUnder100}
@@ -169,11 +186,11 @@ export function RecommendScreen({
         />
       </AppBox>
 
-      {relaxedNotes.length > 0 ? (
+      {status === 'ready' && relaxedNotes.length > 0 ? (
         <AppBox
           bg="primaryLight"
           borderColor="warning"
-          borderWidth={1}
+          borderWidth={1.5}
           radius={12}
           padding={spacing.sm}
           style={{ marginBottom: spacing.md }}
@@ -197,7 +214,7 @@ export function RecommendScreen({
       ) : null}
 
       {status === 'error' ? (
-        <AppCard style={{ borderColor: theme.danger, borderWidth: 1.5 }}>
+        <AppCard retro style={{ borderColor: theme.danger }}>
           <AppText variant="title" weight="bold" tone="danger" style={{ marginBottom: spacing.xs }}>
             暫時無法取得此區餐廳資料
           </AppText>
@@ -224,7 +241,7 @@ export function RecommendScreen({
       ) : null}
 
       {status === 'empty' ? (
-        <AppCard style={{ borderColor: theme.warning, borderWidth: 1.5 }}>
+        <AppCard retro style={{ borderColor: theme.warning }}>
           <AppText variant="title" weight="bold" style={{ marginBottom: spacing.xs }}>
             查無符合硬條件的餐廳
           </AppText>

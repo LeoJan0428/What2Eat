@@ -62,7 +62,7 @@ describe('OSM 免費資料源推斷與轉換 (osmProvider)', () => {
     expect(list[0].isSpicy).toBe(true);
   });
 
-  it('searchLocationsByQuery 解析 Nominatim 地址清單與編碼 Google Maps 連結', async () => {
+  it('searchLocationsByQuery 解析 Nominatim 地址清單、去重並編碼 Google Maps 連結', async () => {
     const mockFetch: typeof fetch = async () =>
       ({
         ok: true,
@@ -73,6 +73,11 @@ describe('OSM 免費資料源推斷與轉換 (osmProvider)', () => {
             lon: '121.5170',
             display_name: '臺北車站, 中正區, 臺北市, 台灣',
           },
+          {
+            lat: '25.0478',
+            lon: '121.5170',
+            display_name: '臺北車站, 忠孝西路一段, 臺北市, 台灣',
+          },
         ],
       }) as Response;
 
@@ -82,11 +87,12 @@ describe('OSM 免費資料源推斷與轉換 (osmProvider)', () => {
 
     const mapsUrl = buildGoogleMapsUrl({
       name: '北車泰式酸辣河粉',
+      address: '台北市中正區北平西路 3 號',
       latitude: 25.048,
       longitude: 121.5175,
     });
     expect(mapsUrl).toContain('https://www.google.com/maps/search/?api=1&query=');
-    expect(mapsUrl).toContain(encodeURIComponent('北車泰式酸辣河粉'));
+    expect(mapsUrl).toContain(encodeURIComponent('北車泰式酸辣河粉 台北市中正區北平西路 3 號'));
   });
 });
 

@@ -1,5 +1,6 @@
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useMemo, useState } from 'react';
+import { Image } from 'react-native';
 import { LocationSearchModal } from '../components/composite';
 import {
   AppBox,
@@ -27,7 +28,6 @@ export function HomeScreen({ navigation }: HomeScreenProps): React.ReactElement 
   const travelMode = useUserPrefsStore((s) => s.travelMode);
   const setSavedOrigin = useUserPrefsStore((s) => s.setSavedOrigin);
   const favoriteStamps = useUserPrefsStore((s) => s.favoriteStamps);
-  const blockedRestaurants = useUserPrefsStore((s) => s.blockedRestaurants);
 
   const { selectOriginAndLoad, syncTravelMode } = useDecisionSession();
   const { locating, locationError, clearLocationError, requestCurrentLocation } =
@@ -36,18 +36,10 @@ export function HomeScreen({ navigation }: HomeScreenProps): React.ReactElement 
   const [locationModalOpen, setLocationModalOpen] = useState(false);
   const [groupPreviewOpen, setGroupPreviewOpen] = useState(false);
 
-  const collectedSummary = useMemo(() => {
-    const records = Object.values(favoriteStamps);
-    const totalSelections = records.reduce(
-      (sum, item) => sum + item.selectedCount,
-      0,
-    );
-    return {
-      restaurantCount: records.length,
-      totalSelections,
-      blockedCount: blockedRestaurants.length,
-    };
-  }, [blockedRestaurants.length, favoriteStamps]);
+  const recordCount = useMemo(
+    () => Object.keys(favoriteStamps).length,
+    [favoriteStamps],
+  );
 
   const handleUseGps = async () => {
     const point = await requestCurrentLocation();
@@ -92,42 +84,51 @@ export function HomeScreen({ navigation }: HomeScreenProps): React.ReactElement 
           </AppBox>
         </AppBox>
 
-        {collectedSummary.restaurantCount > 0 || collectedSummary.blockedCount > 0 ? (
-          <AppChip
-            label={`集星卡 (${collectedSummary.restaurantCount})`}
-            tone="slate"
-            onPress={() => navigation.navigate('FavoriteStamp')}
-          />
-        ) : null}
+        <AppChip
+          label={recordCount > 0 ? `集星卡 (${recordCount})` : '回訪集星卡'}
+          tone="slate"
+          onPress={() => navigation.navigate('FavoriteStamp')}
+        />
       </AppBox>
 
       <AppCard
+        retro
         style={{
           backgroundColor: theme.peachAccent,
-          borderColor: theme.ink,
-          borderWidth: 2,
           marginBottom: spacing.lg,
+          overflow: 'hidden',
         }}
       >
-        <AppBox
-          bg="card"
-          borderColor="ink"
-          borderWidth={1.5}
-          radius={99}
-          paddingH={10}
-          paddingV={4}
-          style={{ alignSelf: 'flex-start', marginBottom: spacing.sm }}
-        >
-          <AppText variant="label" weight="bold">
-            開飯提案 ✦ 全台任意地點皆可用
-          </AppText>
+        <AppBox row align="center" justify="space-between" gap={spacing.sm}>
+          <AppBox flex={1}>
+            <AppBox
+              bg="card"
+              borderColor="ink"
+              borderWidth={1.5}
+              radius={99}
+              paddingH={10}
+              paddingV={4}
+              style={{ alignSelf: 'flex-start', marginBottom: spacing.sm }}
+            >
+              <AppText variant="label" weight="bold">
+                開飯提案 ✦
+              </AppText>
+            </AppBox>
+            <AppText variant="h1" weight="bold" style={{ marginBottom: spacing.xs }}>
+              今天吃什麼？
+            </AppText>
+            <AppText variant="body" weight="semibold">
+              選個起點，開飯去！
+            </AppText>
+          </AppBox>
+
+          <Image
+            source={require('../../assets/figma/mascot-onigiri.png')}
+            accessibilityLabel="奔跑飯糰吉祥物"
+            style={{ width: 112, height: 118 }}
+            resizeMode="contain"
+          />
         </AppBox>
-        <AppText variant="h1" weight="bold" style={{ marginBottom: spacing.xs }}>
-          今天吃什麼？
-        </AppText>
-        <AppText variant="body" weight="semibold">
-          選個起點，開飯去！ 30 秒交給演算法拍板。
-        </AppText>
       </AppCard>
 
       <AppBox
@@ -140,12 +141,12 @@ export function HomeScreen({ navigation }: HomeScreenProps): React.ReactElement 
           <AppBox
             bg="primaryGold"
             borderColor="ink"
-            borderWidth={1}
+            borderWidth={1.5}
             radius={6}
             paddingH={6}
             paddingV={2}
           >
-            <AppText variant="label" weight="bold">
+            <AppText variant="label" weight="bold" tone="ink">
               01
             </AppText>
           </AppBox>
@@ -158,13 +159,7 @@ export function HomeScreen({ navigation }: HomeScreenProps): React.ReactElement 
         </AppText>
       </AppBox>
 
-      <AppCard
-        style={{
-          borderColor: theme.ink,
-          borderWidth: 1.5,
-          marginBottom: spacing.lg,
-        }}
-      >
+      <AppCard retro style={{ marginBottom: spacing.lg }}>
         <AppBox
           row
           align="center"
@@ -214,7 +209,7 @@ export function HomeScreen({ navigation }: HomeScreenProps): React.ReactElement 
         <AppBox row gap={spacing.xs}>
           <AppBox flex={1}>
             <AppChip
-              label="步行 (1.2 km)"
+              label="步行"
               tone="slate"
               selected={travelMode === 'walk'}
               onPress={() => syncTravelMode('walk')}
@@ -223,7 +218,7 @@ export function HomeScreen({ navigation }: HomeScreenProps): React.ReactElement 
           </AppBox>
           <AppBox flex={1}>
             <AppChip
-              label="騎車 (2.5 km)"
+              label="騎車"
               tone="slate"
               selected={travelMode === 'scooter'}
               onPress={() => syncTravelMode('scooter')}
@@ -243,12 +238,12 @@ export function HomeScreen({ navigation }: HomeScreenProps): React.ReactElement 
           <AppBox
             bg="primaryGold"
             borderColor="ink"
-            borderWidth={1}
+            borderWidth={1.5}
             radius={6}
             paddingH={6}
             paddingV={2}
           >
-            <AppText variant="label" weight="bold">
+            <AppText variant="label" weight="bold" tone="ink">
               02
             </AppText>
           </AppBox>
@@ -262,21 +257,20 @@ export function HomeScreen({ navigation }: HomeScreenProps): React.ReactElement 
       </AppBox>
 
       <AppCard
+        retro
         onPress={handleStartSolo}
         accessibilityLabel="單人快速選餐"
         style={{
           backgroundColor: theme.primaryGold,
-          borderColor: theme.ink,
-          borderWidth: 2,
           marginBottom: spacing.sm + 4,
         }}
       >
         <AppBox row align="center" justify="space-between">
           <AppBox flex={1} gap={spacing.xs}>
-            <AppText variant="h2" weight="bold">
+            <AppText variant="h2" weight="bold" tone="ink">
               單人快速選餐
             </AppText>
-            <AppText variant="caption" weight="medium">
+            <AppText variant="caption" weight="medium" tone="ink">
               快篩 3 家好店 ➔ 二選一或命運輪盤拍板
             </AppText>
           </AppBox>
@@ -288,7 +282,7 @@ export function HomeScreen({ navigation }: HomeScreenProps): React.ReactElement 
             paddingH={12}
             paddingV={8}
           >
-            <AppText variant="body" weight="bold">
+            <AppText variant="body" weight="bold" tone="ink">
               {'→'}
             </AppText>
           </AppBox>
@@ -361,7 +355,7 @@ export function HomeScreen({ navigation }: HomeScreenProps): React.ReactElement 
           多人模式將於 Milestone 2（Ticket-005 / Ticket-006）串接 Firebase Firestore 即時房間：
         </AppText>
         <AppText variant="caption" tone="muted" style={{ marginBottom: spacing.xs }}>
-          {'• 主揪產生 4 碼房號與免下載 Expo Web 訪客連結 (/room/XXXX)'}
+          {'• 主揪產生 4 碼房號與免下載網頁訪客連結 (/room/XXXX)'}
         </AppText>
         <AppText variant="caption" tone="muted" style={{ marginBottom: spacing.xs }}>
           {'• 投票前先執行全員匿名地雷否決，零社交壓力'}

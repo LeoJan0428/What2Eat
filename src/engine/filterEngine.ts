@@ -245,6 +245,23 @@ function computeScore(
     baseScore += 12;
   }
 
+  const isPureDessertOrDrink =
+    !restaurant.categories.includes('rice') &&
+    !restaurant.categories.includes('noodle') &&
+    !restaurant.categories.includes('bento') &&
+    !restaurant.categories.includes('hotpot') &&
+    !restaurant.categories.includes('light') &&
+    !restaurant.categories.includes('breakfast') &&
+    restaurant.categories.some(
+      (cat) => cat === 'dessert' || cat === 'beverage',
+    );
+  const explicitlyLookingForSweet =
+    criteria.mealSlot === 'late_night' ||
+    Boolean(criteria.preferredCuisines?.includes('other'));
+  if (isPureDessertOrDrink && !explicitlyLookingForSweet) {
+    baseScore -= 22;
+  }
+
   return Number(baseScore.toFixed(2));
 }
 

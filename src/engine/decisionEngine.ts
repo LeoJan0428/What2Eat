@@ -14,6 +14,7 @@ export interface TournamentMatch {
 
 export interface TournamentState {
   round: number;
+  completedMatches: number;
   pool: RestaurantCardDTO[];
   nextRoundWinners: RestaurantCardDTO[];
   currentMatchIndex: number;
@@ -71,6 +72,7 @@ export function createTournament(
   if (pool.length === 0) {
     return {
       round: 1,
+      completedMatches: 0,
       pool: [],
       nextRoundWinners: [],
       currentMatchIndex: 0,
@@ -81,6 +83,7 @@ export function createTournament(
   if (pool.length === 1) {
     return {
       round: 1,
+      completedMatches: 0,
       pool,
       nextRoundWinners: [],
       currentMatchIndex: 0,
@@ -91,6 +94,7 @@ export function createTournament(
 
   return {
     round: 1,
+    completedMatches: 0,
     pool,
     nextRoundWinners: [],
     currentMatchIndex: 0,
@@ -119,12 +123,14 @@ export function pickTournamentWinner(
   }
 
   const updatedWinners = [...state.nextRoundWinners, chosen];
+  const nextCompleted = state.completedMatches + 1;
   const nextIndex = state.currentMatchIndex + 1;
   const nextMatch = buildMatchAt(state.pool, nextIndex);
 
   if (nextMatch) {
     return {
       ...state,
+      completedMatches: nextCompleted,
       nextRoundWinners: updatedWinners,
       currentMatchIndex: nextIndex,
       currentMatch: nextMatch,
@@ -138,6 +144,7 @@ export function pickTournamentWinner(
   if (nextPool.length === 1) {
     return {
       ...state,
+      completedMatches: nextCompleted,
       pool: nextPool,
       nextRoundWinners: [],
       currentMatchIndex: 0,
@@ -148,6 +155,7 @@ export function pickTournamentWinner(
 
   return {
     round: state.round + 1,
+    completedMatches: nextCompleted,
     pool: nextPool,
     nextRoundWinners: [],
     currentMatchIndex: 0,
