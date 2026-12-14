@@ -20,7 +20,14 @@
     },
     "web": {
       "bundler": "metro",
-      "favicon": "./assets/favicon.png"
+      "output": "single",
+      "favicon": "./assets/favicon.png",
+      "name": "What2Eat 外食決策所",
+      "shortName": "What2Eat",
+      "lang": "zh-Hant",
+      "display": "standalone",
+      "themeColor": "#FFF8EB",
+      "backgroundColor": "#FFF8EB"
     }
   }
 }
