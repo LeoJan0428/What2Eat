@@ -93,6 +93,28 @@ describe('OSM 免費資料源推斷與轉換 (osmProvider)', () => {
     });
     expect(mapsUrl).toContain('https://www.google.com/maps/search/?api=1&query=');
     expect(mapsUrl).toContain(encodeURIComponent('北車泰式酸辣河粉 台北市中正區北平西路 3 號'));
+
+    const areaFallbackUrl = buildGoogleMapsUrl(
+      {
+        name: '一蘭拉麵',
+        latitude: 25.048,
+        longitude: 121.5175,
+      },
+      '台北車站',
+    );
+    expect(areaFallbackUrl).toContain(encodeURIComponent('一蘭拉麵 台北車站'));
+
+    const gpsSkippedUrl = buildGoogleMapsUrl(
+      {
+        name: '一蘭拉麵',
+        latitude: 25.048,
+        longitude: 121.5175,
+      },
+      '目前定位 (25.048, 121.517)',
+    );
+    expect(gpsSkippedUrl).toBe(
+      `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('一蘭拉麵')}`,
+    );
   });
 });
 

@@ -262,9 +262,17 @@ export function buildGoogleMapsUrl(
   restaurant: Pick<RestaurantCardDTO, 'name' | 'latitude' | 'longitude'> & {
     address?: string;
   },
+  areaHint?: string,
 ): string {
-  const searchQuery = restaurant.address
-    ? `${restaurant.name} ${restaurant.address}`
-    : restaurant.name;
+  const trimmedAddress = restaurant.address?.trim();
+  const cleanArea =
+    areaHint && !areaHint.startsWith('目前定位') && areaHint !== '目前 GPS 位置'
+      ? areaHint.trim()
+      : undefined;
+  const searchQuery = trimmedAddress
+    ? `${restaurant.name} ${trimmedAddress}`
+    : cleanArea
+      ? `${restaurant.name} ${cleanArea}`
+      : restaurant.name;
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(searchQuery)}`;
 }
