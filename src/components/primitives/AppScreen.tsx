@@ -22,9 +22,11 @@ export interface AppScreenProps {
   padded?: boolean;
   edges?: Edge[];
   title?: string;
+  subtitle?: string;
   onBack?: () => void;
   onClose?: () => void;
   onHardwareBack?: () => boolean;
+  footer?: React.ReactNode;
   contentContainerStyle?: StyleProp<ViewStyle>;
   style?: StyleProp<ViewStyle>;
   testID?: string;
@@ -59,9 +61,11 @@ export function AppScreen({
   padded = true,
   edges = DEFAULT_EDGES,
   title,
+  subtitle,
   onBack,
   onClose,
   onHardwareBack,
+  footer,
   contentContainerStyle,
   style,
   testID,
@@ -143,6 +147,11 @@ export function AppScreen({
                   {title}
                 </AppText>
               ) : null}
+              {subtitle ? (
+                <AppText variant="label" tone="muted" align="center" numberOfLines={1}>
+                  {subtitle}
+                </AppText>
+              ) : null}
             </View>
             <View style={[styles.headerSide, styles.headerRight]}>
               {onClose ? (
@@ -165,6 +174,16 @@ export function AppScreen({
           </View>
         ) : null}
         {body}
+        {footer ? (
+          <View
+            style={[
+              styles.footer,
+              { borderTopColor: theme.border, backgroundColor: theme.surfaceWarm },
+            ]}
+          >
+            {footer}
+          </View>
+        ) : null}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -210,5 +229,10 @@ const styles = StyleSheet.create({
   },
   navPressed: {
     opacity: 0.65,
+  },
+  footer: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm + 4,
+    borderTopWidth: 1,
   },
 });

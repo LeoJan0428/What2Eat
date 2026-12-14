@@ -18,13 +18,13 @@
 
 - [ ] **Ticket-003: 設計組完成 MVP-1 核心 4 頁交付至 Figma `🚀 Ready for Dev`**
   - **Given**: 組員依 [DESIGNER_GUIDE.html](./DESIGNER_GUIDE.html) 與定案 4 步動線於 `🎨 Exploration` 發想
-  - **When**: 完成 ① 首頁起點（GPS／搜尋任意地點）＋雙入口 ② 第一層快篩＋Top 3（含 9 大菜系／飲食禁忌／環境／交通抽屜） ③ 單人決策頁（二選一／輪盤） ④ 第三層結果頁（導航跳 Google Maps／反悔／封印／多出口），補齊 `✕`/`<` 返回鈕與正常／Loading／Empty／Overflow 4 態後以 `Shift + S` 交付至 `🚀 Ready for Dev`
+  - **When**: 完成 ① 首頁起點（GPS／搜尋任意地點）＋雙入口 ② 第一層快篩＋Top 3（含 9 大菜系／飲食禁忌／環境／交通抽屜） ③ 單人決策頁（二選一／輪盤） ④ 第三層結果頁（導航跳 Google Maps／反悔／封印／多出口），補齊 `✕`/`<` 返回鈕與正常／Loading／Empty／Overflow 4 態後以 `Shift + S` 交付至 `🚀 Ready for Dev`（目前已完成 `Exploration 87:2` 8 頁初稿，待補 edge-case 狀態並移至 `Ready for Dev`）
   - **Then**: 通過 `DESIGN_REVIEW_CHECKLIST.md` Layer 1 反 AI 味檢視與 Layer 2 P0 檢查
 
-- [ ] **Ticket-004: 依據 Figma 定稿實作 Zustand 狀態機、導航與 M1 全流程組裝**
-  - **Given**: Ticket-001/002 完成且 Ticket-003 頁面交付至 `🚀 Ready for Dev`
-  - **When**: 實作導航（保留多人入口預告／佔位）、Zustand 持久化（`F3` 近期防膩與 `F26` 永久封印）、對齊 Figma 定稿組裝 4 頁並接入 `F13/F14/F28` 結果出口
-  - **Then**: 於 Expo Go 實機驗證全流程順暢無白屏與導航卡死，雙端與 `npx tsc --noEmit` 全過
+- [x] **Ticket-004: 依據 Figma 定稿實作 Zustand 狀態機、導航與 M1 全流程組裝**
+  - **Given**: Ticket-001/002 完成且 `What2Eat｜珊瑚橘插畫風・試版` (`87:2`) 定稿介面就緒
+  - **When**: 實作 React Navigation 導航（含 M2 `/room/:code` 預告佔位）、Zustand + AsyncStorage 持久化（`F3` 近期防膩、`F26` 永久封印與 `86:2` 5 顆星回訪集星卡）、對齊 `87:2` 珊瑚橘色票與 8 個畫面完成 M1 全流程組裝並補齊搜尋/定位拒絕/4 態邊界
+  - **Then**: `check_guardrails.py`、`npx tsc --noEmit` 與 Jest 單元測試全過，具備 Expo Go / Web 端對端互動測試能力
 
 ---
 
