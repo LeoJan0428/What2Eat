@@ -90,11 +90,11 @@ export function ResultScreen({
   const canRegret = !regretUsed && candidates.length > 1;
 
   const handleOpenMaps = () => {
-    openExternalUrl(buildGoogleMapsUrl(chosen));
+    openExternalUrl(buildGoogleMapsUrl(chosen, origin.label));
   };
 
   const handleShare = async () => {
-    const shareText = `What2Eat 幫我拍板了！今天吃【${chosen.name}】（${travelText}，${chosen.priceRange}）\n${buildGoogleMapsUrl(chosen)}`;
+    const shareText = `What2Eat 幫我拍板了！今天吃【${chosen.name}】（${travelText}，${chosen.priceRange}）\n${buildGoogleMapsUrl(chosen, origin.label)}`;
     try {
       await Share.share({ message: shareText });
     } catch {

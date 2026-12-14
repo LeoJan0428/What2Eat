@@ -266,6 +266,7 @@ export function RecommendScreen({
               rank={idx + 1}
               travelMode={criteria.travelMode ?? 'walk'}
               isRecent={criteria.recentRestaurantIds.includes(restaurant.id)}
+              areaHint={origin.label}
               onSelect={handleDirectSelect}
             />
           ))}

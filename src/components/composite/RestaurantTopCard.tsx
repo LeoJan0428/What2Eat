@@ -11,6 +11,7 @@ export interface RestaurantTopCardProps {
   rank: number;
   travelMode: TravelMode;
   isRecent: boolean;
+  areaHint?: string;
   onSelect: (restaurant: RestaurantCardDTO) => void;
 }
 
@@ -19,6 +20,7 @@ export function RestaurantTopCard({
   rank,
   travelMode,
   isRecent,
+  areaHint,
   onSelect,
 }: RestaurantTopCardProps): React.ReactElement {
   const theme = useAppTheme();
@@ -35,7 +37,7 @@ export function RestaurantTopCard({
       : '精選餐廳';
 
   const handleOpenGoogleMaps = () => {
-    openExternalUrl(buildGoogleMapsUrl(restaurant));
+    openExternalUrl(buildGoogleMapsUrl(restaurant, areaHint));
   };
 
   return (
