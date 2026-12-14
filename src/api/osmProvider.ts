@@ -2,13 +2,10 @@ import { inferOsmRestaurantMetadata } from '../engine/filterEngine';
 import { estimateTravelMinutes, haversineDistanceMeters } from '../engine/geo';
 import type { GeoPoint, RestaurantCardDTO } from '../types/restaurant.dto';
 
-const OVERPASS_ENDPOINTS = [
-  'https://overpass-api.de/api/interpreter',
-  'https://overpass.kumi.systems/api/interpreter',
-  'https://lz4.overpass-api.de/api/interpreter',
-] as const;
+const OVERPASS_ENDPOINT = 'https://overpass-api.de/api/interpreter';
 const NOMINATIM_ENDPOINT = 'https://nominatim.openstreetmap.org/search';
-const DEFAULT_TIMEOUT_MS = 10000;
+const OVERPASS_TIMEOUT_MS = 4500;
+const NOMINATIM_TIMEOUT_MS = 9000;
 
 interface OverpassElement {
   type: string;
@@ -36,8 +33,14 @@ function toStringRecord(value: unknown): Record<string, string> {
   return result;
 }
 
+function getOptionalRequestHeaders(): Record<string, string> | undefined {
+  return typeof window === 'undefined'
+    ? { 'User-Agent': 'What2Eat-CampusApp/1.0' }
+    : undefined;
+}
+
 function parseOverpassElements(payload: unknown): OverpassElement[] {
-  if (!isRecord(payload) || !Array.isArray(payload.elements)) {
+  if (!isRecord(payload) || payload.error || !Array.isArray(payload.elements)) {
     return [];
   }
   const elements: OverpassElement[] = [];
@@ -45,11 +48,12 @@ function parseOverpassElements(payload: unknown): OverpassElement[] {
     if (!isRecord(raw) || typeof raw.id !== 'number' || typeof raw.type !== 'string') {
       continue;
     }
-    const center = isRecord(raw.center) &&
+    const center =
+      isRecord(raw.center) &&
       typeof raw.center.lat === 'number' &&
       typeof raw.center.lon === 'number'
-      ? { lat: raw.center.lat, lon: raw.center.lon }
-      : undefined;
+        ? { lat: raw.center.lat, lon: raw.center.lon }
+        : undefined;
 
     elements.push({
       type: raw.type,
@@ -65,7 +69,7 @@ function parseOverpassElements(payload: unknown): OverpassElement[] {
 
 function buildOverpassQuery(origin: GeoPoint, radiusMeters: number): string {
   return [
-    '[out:json][timeout:10];',
+    '[out:json][timeout:8];',
     '(',
     `  node["amenity"~"^(restaurant|fast_food|cafe|food_court)$"](around:${radiusMeters},${origin.latitude},${origin.longitude});`,
     `  way["amenity"~"^(restaurant|fast_food|cafe|food_court)$"](around:${radiusMeters},${origin.latitude},${origin.longitude});`,
@@ -88,11 +92,22 @@ function formatOsmAddress(tags: Readonly<Record<string, string>>): string | unde
   return parts.length > 0 ? parts.join('') : undefined;
 }
 
+function formatNominatimAddress(
+  address: Readonly<Record<string, string>>,
+): string | undefined {
+  const city = address.city || address.county;
+  const district = address.suburb || address.town || address.city_district;
+  const parts = [city, district, address.road, address.house_number].filter(
+    (part): part is string => Boolean(part),
+  );
+  return parts.length > 0 ? parts.join('') : undefined;
+}
+
 async function fetchWithTimeout(
   url: string,
   init: RequestInit,
   fetchImpl: typeof fetch,
-  timeoutMs: number = DEFAULT_TIMEOUT_MS,
+  timeoutMs: number = NOMINATIM_TIMEOUT_MS,
 ): Promise<Response> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -103,52 +118,11 @@ async function fetchWithTimeout(
   }
 }
 
-export async function fetchOsmNearbyRestaurants(
+function mapOverpassElements(
+  elements: readonly OverpassElement[],
   origin: GeoPoint,
-  radiusMeters: number = 1200,
-  fetchImpl: typeof fetch = fetch,
-): Promise<RestaurantCardDTO[]> {
-  const query = buildOverpassQuery(origin, radiusMeters);
-  const body = `data=${encodeURIComponent(query)}`;
-
-  let rawJson: unknown = null;
-  let lastSucceeded = false;
-
-  for (const endpoint of OVERPASS_ENDPOINTS) {
-    try {
-      const response = await fetchWithTimeout(
-        endpoint,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-          },
-          body,
-        },
-        fetchImpl,
-      );
-
-      if (!response.ok) {
-        continue;
-      }
-
-      rawJson = await response.json();
-      lastSucceeded = true;
-      break;
-    } catch {
-      continue;
-    }
-  }
-
-  if (!lastSucceeded) {
-    throw new Error(
-      '開放地圖伺服器目前較忙或連線逾時，請稍後重試或切換回雲科示範區。',
-    );
-  }
-
-  const elements = parseOverpassElements(rawJson);
+): RestaurantCardDTO[] {
   const mapped: RestaurantCardDTO[] = [];
-
   for (const el of elements) {
     const tags = el.tags ?? {};
     const name = tags['name:zh'] || tags.name;
@@ -193,8 +167,163 @@ export async function fetchOsmNearbyRestaurants(
       longitude: lon,
     });
   }
+  return mapped;
+}
+
+export async function fetchNominatimNearbyRestaurants(
+  origin: GeoPoint,
+  radiusMeters: number = 1200,
+  fetchImpl: typeof fetch = fetch,
+): Promise<RestaurantCardDTO[]> {
+  const latDelta = Math.max(0.006, radiusMeters / 111_000);
+  const cosLat = Math.max(0.2, Math.cos((origin.latitude * Math.PI) / 180));
+  const lonDelta = Math.max(0.006, radiusMeters / (111_000 * cosLat));
+  const viewbox = [
+    (origin.longitude - lonDelta).toFixed(5),
+    (origin.latitude + latDelta).toFixed(5),
+    (origin.longitude + lonDelta).toFixed(5),
+    (origin.latitude - latDelta).toFixed(5),
+  ].join(',');
+
+  const url =
+    `${NOMINATIM_ENDPOINT}?format=jsonv2&limit=30&bounded=1&viewbox=${viewbox}` +
+    `&q=restaurant&addressdetails=1&accept-language=zh-TW`;
+
+  const response = await fetchWithTimeout(
+    url,
+    {
+      method: 'GET',
+      headers: getOptionalRequestHeaders(),
+    },
+    fetchImpl,
+    NOMINATIM_TIMEOUT_MS,
+  );
+
+  if (!response.ok) {
+    throw new Error(`Nominatim nearby HTTP ${response.status}`);
+  }
+
+  const rawJson: unknown = await response.json();
+  if (!Array.isArray(rawJson)) {
+    return [];
+  }
+
+  const mapped: RestaurantCardDTO[] = [];
+  const seen = new Set<string>();
+
+  for (const raw of rawJson) {
+    if (!isRecord(raw)) {
+      continue;
+    }
+    const rawName = typeof raw.name === 'string' ? raw.name.trim() : '';
+    const lat = Number(raw.lat);
+    const lon = Number(raw.lon);
+    if (!rawName || !Number.isFinite(lat) || !Number.isFinite(lon)) {
+      continue;
+    }
+
+    const addressObj = toStringRecord(raw.address);
+    const category = typeof raw.category === 'string' ? raw.category : '';
+    if (
+      category === 'highway' ||
+      category === 'boundary' ||
+      rawName === addressObj.road ||
+      rawName === addressObj.suburb
+    ) {
+      continue;
+    }
+
+    const dedupeKey = `${rawName}_${lat.toFixed(4)}_${lon.toFixed(4)}`;
+    if (seen.has(dedupeKey)) {
+      continue;
+    }
+    seen.add(dedupeKey);
+
+    const amenity = typeof raw.type === 'string' ? raw.type : 'restaurant';
+    const metadata = inferOsmRestaurantMetadata(rawName, { amenity });
+    const meters = haversineDistanceMeters(origin, {
+      latitude: lat,
+      longitude: lon,
+    });
+    const osmId =
+      typeof raw.place_id === 'number' || typeof raw.osm_id === 'number'
+        ? String(raw.place_id ?? raw.osm_id)
+        : dedupeKey;
+
+    mapped.push({
+      id: `osm-nom-${osmId}`,
+      name: rawName,
+      walkingTimeMinutes: estimateTravelMinutes(meters, 'walk'),
+      priceRange: metadata.priceRange,
+      priceMinTwd: metadata.priceMinTwd,
+      priceMaxTwd: metadata.priceMaxTwd,
+      rating: null,
+      reviewCount: null,
+      tags: metadata.tags,
+      cuisines: metadata.cuisines,
+      categories: metadata.categories,
+      dietaryTags: metadata.dietaryTags,
+      diningFeatures: metadata.diningFeatures,
+      mealSlots: metadata.mealSlots,
+      isSpicy: metadata.isSpicy,
+      openWindows: [],
+      peakCrowdSlots: metadata.peakCrowdSlots,
+      avgDiningMinutes: metadata.avgDiningMinutes,
+      deliverySupported: false,
+      imageUrl: null,
+      sensoryProfile: metadata.sensoryProfile,
+      dataSource: 'osm',
+      dietaryConfidence: 'estimated',
+      address: formatNominatimAddress(addressObj),
+      latitude: lat,
+      longitude: lon,
+    });
+  }
 
   return mapped;
+}
+
+export async function fetchOsmNearbyRestaurants(
+  origin: GeoPoint,
+  radiusMeters: number = 1200,
+  fetchImpl: typeof fetch = fetch,
+): Promise<RestaurantCardDTO[]> {
+  const query = buildOverpassQuery(origin, radiusMeters);
+  const body = `data=${encodeURIComponent(query)}`;
+
+  try {
+    const response = await fetchWithTimeout(
+      OVERPASS_ENDPOINT,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+        },
+        body,
+      },
+      fetchImpl,
+      OVERPASS_TIMEOUT_MS,
+    );
+
+    if (response.ok) {
+      const rawJson: unknown = await response.json();
+      const elements = parseOverpassElements(rawJson);
+      const mapped = mapOverpassElements(elements, origin);
+      if (mapped.length > 0) {
+        return mapped;
+      }
+    }
+  } catch {
+    // Fall through to Nominatim bounded POI search
+  }
+
+  try {
+    return await fetchNominatimNearbyRestaurants(origin, radiusMeters, fetchImpl);
+  } catch {
+    throw new Error(
+      '開放地圖伺服器目前較忙或連線逾時，請稍後重試或切換回雲科示範區。',
+    );
+  }
 }
 
 export async function searchLocationsByQuery(
@@ -210,16 +339,11 @@ export async function searchLocationsByQuery(
     `${NOMINATIM_ENDPOINT}?format=json&countrycodes=tw&limit=5&accept-language=zh-TW&q=` +
     encodeURIComponent(trimmed);
 
-  const headers: Record<string, string> | undefined =
-    typeof window === 'undefined'
-      ? { 'User-Agent': 'What2Eat-App/1.0 (campus-project)' }
-      : undefined;
-
   const response = await fetchWithTimeout(
     url,
     {
       method: 'GET',
-      headers,
+      headers: getOptionalRequestHeaders(),
     },
     fetchImpl,
   );
