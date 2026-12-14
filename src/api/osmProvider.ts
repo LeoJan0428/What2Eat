@@ -4,8 +4,10 @@ import type { GeoPoint, RestaurantCardDTO } from '../types/restaurant.dto';
 
 const OVERPASS_ENDPOINT = 'https://overpass-api.de/api/interpreter';
 const NOMINATIM_ENDPOINT = 'https://nominatim.openstreetmap.org/search';
+const NOMINATIM_REVERSE_ENDPOINT = 'https://nominatim.openstreetmap.org/reverse';
 const OVERPASS_TIMEOUT_MS = 4500;
 const NOMINATIM_TIMEOUT_MS = 9000;
+const REVERSE_TIMEOUT_MS = 6000;
 
 interface OverpassElement {
   type: string;
@@ -380,6 +382,80 @@ export async function searchLocationsByQuery(
     }
   }
   return results;
+}
+
+export function parseCoordinatesFromInput(input: string): GeoPoint | null {
+  const trimmed = input.trim();
+  if (!trimmed) {
+    return null;
+  }
+
+  const atMatch = /@(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/.exec(trimmed);
+  const queryMatch = /[?&]q=(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/.exec(trimmed);
+  const plainMatch = /^(-?\d+(?:\.\d+)?)\s*[,，\s]\s*(-?\d+(?:\.\d+)?)$/.exec(trimmed);
+  const matched = atMatch ?? queryMatch ?? plainMatch;
+  if (!matched) {
+    return null;
+  }
+
+  const lat = Number(matched[1]);
+  const lon = Number(matched[2]);
+  if (
+    !Number.isFinite(lat) ||
+    !Number.isFinite(lon) ||
+    lat < -90 ||
+    lat > 90 ||
+    lon < -180 ||
+    lon > 180
+  ) {
+    return null;
+  }
+
+  return {
+    latitude: lat,
+    longitude: lon,
+    label: `自訂座標 (${lat.toFixed(4)}, ${lon.toFixed(4)})`,
+  };
+}
+
+export async function reverseGeocodeLocation(
+  latitude: number,
+  longitude: number,
+  fetchImpl: typeof fetch = fetch,
+): Promise<string> {
+  const fallbackLabel = `地圖選點 (${latitude.toFixed(4)}, ${longitude.toFixed(4)})`;
+  const url =
+    `${NOMINATIM_REVERSE_ENDPOINT}?format=jsonv2&lat=${latitude}&lon=${longitude}` +
+    `&accept-language=zh-TW`;
+
+  try {
+    const response = await fetchWithTimeout(
+      url,
+      {
+        method: 'GET',
+        headers: getOptionalRequestHeaders(),
+      },
+      fetchImpl,
+      REVERSE_TIMEOUT_MS,
+    );
+    if (!response.ok) {
+      return fallbackLabel;
+    }
+    const rawJson: unknown = await response.json();
+    if (!isRecord(rawJson)) {
+      return fallbackLabel;
+    }
+    const addressObj = toStringRecord(rawJson.address);
+    const shortArea =
+      formatNominatimAddress(addressObj) ||
+      (typeof rawJson.name === 'string' && rawJson.name.trim()) ||
+      (typeof rawJson.display_name === 'string'
+        ? rawJson.display_name.split(',')[0].trim()
+        : '');
+    return shortArea || fallbackLabel;
+  } catch {
+    return fallbackLabel;
+  }
 }
 
 export function buildGoogleMapsUrl(
