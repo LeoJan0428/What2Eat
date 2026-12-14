@@ -12,7 +12,13 @@ import { colors } from '../../theme/colors';
 import { spacing } from '../../theme/spacing';
 import { AppText } from './AppText';
 
-export type AppButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+export type AppButtonVariant =
+  | 'primary'
+  | 'gold'
+  | 'outline'
+  | 'secondary'
+  | 'ghost'
+  | 'danger';
 export type AppButtonSize = 'md' | 'lg';
 
 export interface AppButtonProps {
@@ -54,13 +60,23 @@ export function AppButton({
   const containerColors: Record<AppButtonVariant, ViewStyle> = {
     primary: {
       backgroundColor: theme.primary,
-      borderColor: theme.primary,
-      borderWidth: 1,
+      borderColor: theme.ink,
+      borderWidth: 1.5,
+    },
+    gold: {
+      backgroundColor: theme.primaryGold,
+      borderColor: theme.ink,
+      borderWidth: 1.5,
+    },
+    outline: {
+      backgroundColor: theme.card,
+      borderColor: theme.ink,
+      borderWidth: 1.5,
     },
     secondary: {
       backgroundColor: theme.primaryLight,
       borderColor: theme.border,
-      borderWidth: 1,
+      borderWidth: 1.5,
     },
     ghost: {
       backgroundColor: 'transparent',
@@ -69,16 +85,16 @@ export function AppButton({
     },
     danger: {
       backgroundColor: theme.danger,
-      borderColor: theme.danger,
-      borderWidth: 1,
+      borderColor: theme.ink,
+      borderWidth: 1.5,
     },
   };
 
   const labelTone =
     variant === 'primary' || variant === 'danger'
       ? 'inverse'
-      : variant === 'secondary'
-        ? 'primary'
+      : variant === 'gold' || variant === 'outline' || variant === 'secondary'
+        ? 'main'
         : 'main';
 
   const indicatorColor =

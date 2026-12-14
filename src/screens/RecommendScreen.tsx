@@ -1,0 +1,285 @@
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import React, { useMemo, useState } from 'react';
+import { ActivityIndicator } from 'react-native';
+import {
+  countActiveDrawerFilters,
+  FilterDrawerModal,
+  LocationSearchModal,
+  RestaurantTopCard,
+} from '../components/composite';
+import {
+  AppBox,
+  AppButton,
+  AppCard,
+  AppChip,
+  AppScreen,
+  AppText,
+} from '../components/primitives';
+import { useDecisionSession } from '../context';
+import { YUNTECH_CENTER } from '../engine/geo';
+import type { RootStackParamList } from '../navigation/types';
+import { spacing, useAppTheme } from '../theme';
+import type { RestaurantCardDTO } from '../types/restaurant.dto';
+
+export interface RecommendScreenProps {
+  navigation: NativeStackNavigationProp<RootStackParamList, 'Recommend'>;
+}
+
+export function RecommendScreen({
+  navigation,
+}: RecommendScreenProps): React.ReactElement {
+  const theme = useAppTheme();
+  const {
+    status,
+    errorMessage,
+    dataSource,
+    origin,
+    criteria,
+    candidates,
+    topThree,
+    relaxedNotes,
+    hasRefreshedTopThree,
+    selectOriginAndLoad,
+    updateCriteria,
+    resetFilters,
+    refreshTopThreeOnce,
+    startTournament,
+    selectDirectly,
+  } = useDecisionSession();
+
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [locationOpen, setLocationOpen] = useState(false);
+
+  const activeFilterCount = useMemo(
+    () => countActiveDrawerFilters(criteria),
+    [criteria],
+  );
+  const isUnder100 = criteria.maxPriceTwd === 100;
+  const travelLabel = criteria.travelMode === 'scooter' ? '騎車' : '步行';
+  const sourceLabel =
+    dataSource === 'osm' ? 'OSM 開放地圖即時資料' : '雲科精裝示範庫';
+
+  const handleToggleUnder100 = () => {
+    updateCriteria({
+      maxPriceTwd: isUnder100 ? undefined : 100,
+      priceRanges: isUnder100 ? [] : ['$'],
+    });
+  };
+
+  const handleToggleAvoidPeak = () => {
+    updateCriteria({ avoidPeakCrowd: !criteria.avoidPeakCrowd });
+  };
+
+  const handleDirectSelect = (restaurant: RestaurantCardDTO) => {
+    selectDirectly(restaurant);
+    navigation.navigate('Result');
+  };
+
+  const handleGoDecision = () => {
+    startTournament();
+    navigation.navigate('Decision', { initialTab: 'tournament' });
+  };
+
+  const footer =
+    status === 'ready' && candidates.length > 0 ? (
+      <AppButton
+        label="還是選不出來？進入二選一／輪盤 →"
+        variant="gold"
+        size="lg"
+        fullWidth
+        onPress={handleGoDecision}
+      />
+    ) : undefined;
+
+  return (
+    <AppScreen
+      title="推薦與快篩"
+      subtitle={origin.label}
+      onBack={() => navigation.goBack()}
+      footer={footer}
+    >
+      <AppBox
+        row
+        align="center"
+        justify="space-between"
+        gap={spacing.sm}
+        style={{ marginBottom: spacing.sm }}
+      >
+        <AppChip
+          label={`起點：${origin.label}`}
+          tone="slate"
+          onPress={() => setLocationOpen(true)}
+          style={{ flexShrink: 1 }}
+        />
+        <AppText variant="label" tone="muted" numberOfLines={1}>
+          {`${travelLabel}・${sourceLabel}`}
+        </AppText>
+      </AppBox>
+
+      <AppCard
+        style={{
+          backgroundColor: theme.peachAccent,
+          borderColor: theme.ink,
+          borderWidth: 1.5,
+          marginBottom: spacing.md,
+        }}
+      >
+        <AppBox row align="center" justify="space-between" gap={spacing.sm}>
+          <AppBox flex={1}>
+            <AppText variant="h2" weight="bold">
+              附近吃什麼？先從這 3 家下手。
+            </AppText>
+          </AppBox>
+          <AppBox
+            bg="card"
+            borderColor="ink"
+            borderWidth={1.5}
+            radius={14}
+            align="center"
+            justify="center"
+            paddingH={10}
+            paddingV={6}
+          >
+            <AppText variant="title" weight="bold" tone="primary">
+              {`0${topThree.length}`}
+            </AppText>
+            <AppText variant="label" weight="bold">
+              間推薦
+            </AppText>
+          </AppBox>
+        </AppBox>
+      </AppCard>
+
+      <AppBox row wrap gap={spacing.xs} style={{ marginBottom: spacing.sm }}>
+        <AppChip
+          label="$ 百元內"
+          selected={isUnder100}
+          onPress={handleToggleUnder100}
+        />
+        <AppChip
+          label="避開尖峰"
+          selected={criteria.avoidPeakCrowd}
+          onPress={handleToggleAvoidPeak}
+        />
+        <AppChip
+          label={activeFilterCount > 0 ? `更多條件 (${activeFilterCount})` : '更多條件'}
+          tone="slate"
+          selected={activeFilterCount > 0}
+          onPress={() => setDrawerOpen(true)}
+        />
+      </AppBox>
+
+      {relaxedNotes.length > 0 ? (
+        <AppBox
+          bg="primaryLight"
+          borderColor="warning"
+          borderWidth={1}
+          radius={12}
+          padding={spacing.sm}
+          style={{ marginBottom: spacing.md }}
+        >
+          <AppText variant="caption" weight="semibold">
+            {`資訊：${relaxedNotes.join(' ')}`}
+          </AppText>
+        </AppBox>
+      ) : null}
+
+      {status === 'loading' || status === 'idle' ? (
+        <AppCard style={{ alignItems: 'center', paddingVertical: spacing.xl }}>
+          <ActivityIndicator size="large" color={theme.primary} />
+          <AppText variant="title" weight="bold" style={{ marginTop: spacing.md }}>
+            正在搜尋附近餐廳...
+          </AppText>
+          <AppText variant="caption" tone="muted" align="center" style={{ marginTop: spacing.xs }}>
+            依目前起點抓取周邊店家並套用飲食與防膩排序
+          </AppText>
+        </AppCard>
+      ) : null}
+
+      {status === 'error' ? (
+        <AppCard style={{ borderColor: theme.danger, borderWidth: 1.5 }}>
+          <AppText variant="title" weight="bold" tone="danger" style={{ marginBottom: spacing.xs }}>
+            暫時無法取得此區餐廳資料
+          </AppText>
+          <AppText variant="caption" tone="muted" style={{ marginBottom: spacing.md }}>
+            {errorMessage ?? '外部開放地圖服務目前忙碌，請重試或切換至雲科精裝示範庫。'}
+          </AppText>
+          <AppBox row gap={spacing.xs}>
+            <AppBox flex={1}>
+              <AppButton
+                label="重試查詢"
+                variant="gold"
+                onPress={() => void selectOriginAndLoad(origin)}
+              />
+            </AppBox>
+            <AppBox flex={1}>
+              <AppButton
+                label="回雲科示範區"
+                variant="outline"
+                onPress={() => void selectOriginAndLoad(YUNTECH_CENTER)}
+              />
+            </AppBox>
+          </AppBox>
+        </AppCard>
+      ) : null}
+
+      {status === 'empty' ? (
+        <AppCard style={{ borderColor: theme.warning, borderWidth: 1.5 }}>
+          <AppText variant="title" weight="bold" style={{ marginBottom: spacing.xs }}>
+            查無符合硬條件的餐廳
+          </AppText>
+          <AppText variant="caption" tone="muted" style={{ marginBottom: spacing.md }}>
+            目前的飲食禁忌、排除分類或預算過於嚴格，請重設條件或擴大移動範圍。
+          </AppText>
+          <AppButton
+            label="一鍵重設並放寬條件"
+            variant="gold"
+            fullWidth
+            onPress={resetFilters}
+          />
+        </AppCard>
+      ) : null}
+
+      {status === 'ready' ? (
+        <AppBox gap={spacing.sm + 4}>
+          {topThree.map((restaurant, idx) => (
+            <RestaurantTopCard
+              key={restaurant.id}
+              restaurant={restaurant}
+              rank={idx + 1}
+              travelMode={criteria.travelMode ?? 'walk'}
+              isRecent={criteria.recentRestaurantIds.includes(restaurant.id)}
+              onSelect={handleDirectSelect}
+            />
+          ))}
+
+          {candidates.length > topThree.length || hasRefreshedTopThree ? (
+            <AppButton
+              label={
+                hasRefreshedTopThree ? '已換過一批（每次限 1 次）' : '換一批（限 1 次）'
+              }
+              variant="outline"
+              disabled={hasRefreshedTopThree}
+              fullWidth
+              onPress={refreshTopThreeOnce}
+            />
+          ) : null}
+        </AppBox>
+      ) : null}
+
+      <FilterDrawerModal
+        visible={drawerOpen}
+        criteria={criteria}
+        onClose={() => setDrawerOpen(false)}
+        onApply={updateCriteria}
+      />
+
+      <LocationSearchModal
+        visible={locationOpen}
+        currentOrigin={origin}
+        onClose={() => setLocationOpen(false)}
+        onSelectOrigin={(point) => void selectOriginAndLoad(point)}
+      />
+    </AppScreen>
+  );
+}
