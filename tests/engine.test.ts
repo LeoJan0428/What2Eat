@@ -160,15 +160,16 @@ describe('第二層單人決策引擎 (F5 二選一 / F7 輪盤 / F8 Top3 / F14 
     expect(secondBatch[0].id).toBe(samplePool[3].id);
   });
 
-  it('F5 二選一淘汰賽支援 5 家奇數輪空並於數輪內收斂出唯一冠軍', () => {
+  it('F5 二選一淘汰賽支援 5 家奇數輪空並逐場遞增 completedMatches 絕不重複輪次', () => {
     let state = createTournament(samplePool);
-    let safetyCounter = 0;
-    while (!state.winner && state.currentMatch && safetyCounter < 10) {
+    const seenMatches: number[] = [];
+    while (!state.winner && state.currentMatch && seenMatches.length < 10) {
+      seenMatches.push(state.completedMatches + 1);
       state = pickTournamentWinner(state, state.currentMatch.left.id);
-      safetyCounter += 1;
     }
     expect(state.winner).not.toBeNull();
-    expect(safetyCounter).toBe(4);
+    expect(seenMatches).toEqual([1, 2, 3, 4]);
+    expect(state.completedMatches).toBe(4);
   });
 
   it('F7 代罪羔羊輪盤與 F14 反悔重抽可避開原本菜系', () => {

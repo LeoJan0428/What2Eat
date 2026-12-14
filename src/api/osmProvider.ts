@@ -2,9 +2,13 @@ import { inferOsmRestaurantMetadata } from '../engine/filterEngine';
 import { estimateTravelMinutes, haversineDistanceMeters } from '../engine/geo';
 import type { GeoPoint, RestaurantCardDTO } from '../types/restaurant.dto';
 
-const OVERPASS_ENDPOINT = 'https://overpass-api.de/api/interpreter';
+const OVERPASS_ENDPOINTS = [
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter',
+  'https://lz4.overpass-api.de/api/interpreter',
+] as const;
 const NOMINATIM_ENDPOINT = 'https://nominatim.openstreetmap.org/search';
-const DEFAULT_TIMEOUT_MS = 8000;
+const DEFAULT_TIMEOUT_MS = 10000;
 
 interface OverpassElement {
   type: string;
@@ -107,23 +111,41 @@ export async function fetchOsmNearbyRestaurants(
   const query = buildOverpassQuery(origin, radiusMeters);
   const body = `data=${encodeURIComponent(query)}`;
 
-  const response = await fetchWithTimeout(
-    OVERPASS_ENDPOINT,
-    {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-      },
-      body,
-    },
-    fetchImpl,
-  );
+  let rawJson: unknown = null;
+  let lastSucceeded = false;
 
-  if (!response.ok) {
-    throw new Error(`Overpass API HTTP ${response.status}`);
+  for (const endpoint of OVERPASS_ENDPOINTS) {
+    try {
+      const response = await fetchWithTimeout(
+        endpoint,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+          },
+          body,
+        },
+        fetchImpl,
+      );
+
+      if (!response.ok) {
+        continue;
+      }
+
+      rawJson = await response.json();
+      lastSucceeded = true;
+      break;
+    } catch {
+      continue;
+    }
   }
 
-  const rawJson: unknown = await response.json();
+  if (!lastSucceeded) {
+    throw new Error(
+      '開放地圖伺服器目前較忙或連線逾時，請稍後重試或切換回雲科示範區。',
+    );
+  }
+
   const elements = parseOverpassElements(rawJson);
   const mapped: RestaurantCardDTO[] = [];
 
@@ -188,19 +210,22 @@ export async function searchLocationsByQuery(
     `${NOMINATIM_ENDPOINT}?format=json&countrycodes=tw&limit=5&accept-language=zh-TW&q=` +
     encodeURIComponent(trimmed);
 
+  const headers: Record<string, string> | undefined =
+    typeof window === 'undefined'
+      ? { 'User-Agent': 'What2Eat-App/1.0 (campus-project)' }
+      : undefined;
+
   const response = await fetchWithTimeout(
     url,
     {
       method: 'GET',
-      headers: {
-        'User-Agent': 'What2Eat-App/1.0 (campus-project)',
-      },
+      headers,
     },
     fetchImpl,
   );
 
   if (!response.ok) {
-    throw new Error(`Nominatim HTTP ${response.status}`);
+    throw new Error(`搜尋地點服務忙碌中 (HTTP ${response.status})，請稍後再試。`);
   }
 
   const rawJson: unknown = await response.json();
@@ -209,6 +234,7 @@ export async function searchLocationsByQuery(
   }
 
   const results: GeoPoint[] = [];
+  const seenKeys = new Set<string>();
   for (const item of rawJson) {
     if (!isRecord(item)) {
       continue;
@@ -221,6 +247,11 @@ export async function searchLocationsByQuery(
         : '';
 
     if (Number.isFinite(lat) && Number.isFinite(lon) && label) {
+      const dedupeKey = `${label}_${lat.toFixed(3)}_${lon.toFixed(3)}`;
+      if (seenKeys.has(dedupeKey)) {
+        continue;
+      }
+      seenKeys.add(dedupeKey);
       results.push({ latitude: lat, longitude: lon, label });
     }
   }
@@ -228,8 +259,12 @@ export async function searchLocationsByQuery(
 }
 
 export function buildGoogleMapsUrl(
-  restaurant: Pick<RestaurantCardDTO, 'name' | 'latitude' | 'longitude'>,
+  restaurant: Pick<RestaurantCardDTO, 'name' | 'latitude' | 'longitude'> & {
+    address?: string;
+  },
 ): string {
-  const query = encodeURIComponent(restaurant.name);
-  return `https://www.google.com/maps/search/?api=1&query=${query}`;
+  const searchQuery = restaurant.address
+    ? `${restaurant.name} ${restaurant.address}`
+    : restaurant.name;
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(searchQuery)}`;
 }

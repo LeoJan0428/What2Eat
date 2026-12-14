@@ -88,6 +88,31 @@ export const useUserPrefsStore = create<UserPrefsStore>()(
           };
         }),
 
+      revertSelection: (restaurantId) =>
+        set((state) => {
+          const nextVisits = state.recentVisits.filter(
+            (item) => item.restaurantId !== restaurantId,
+          );
+          const existing = state.favoriteStamps[restaurantId];
+          if (!existing) {
+            return { recentVisits: nextVisits };
+          }
+          const nextCount = Math.max(0, existing.selectedCount - 1);
+          const nextStamps = { ...state.favoriteStamps };
+          if (nextCount === 0 && !existing.favorited) {
+            delete nextStamps[restaurantId];
+          } else {
+            nextStamps[restaurantId] = {
+              ...existing,
+              selectedCount: nextCount,
+            };
+          }
+          return {
+            recentVisits: nextVisits,
+            favoriteStamps: nextStamps,
+          };
+        }),
+
       toggleFavorite: (restaurant, now = Date.now()) =>
         set((state) => {
           const existing = state.favoriteStamps[restaurant.id];
@@ -113,14 +138,27 @@ export const useUserPrefsStore = create<UserPrefsStore>()(
 
       blockRestaurant: (restaurant, now = Date.now()) =>
         set((state) => {
-          if (state.blockedRestaurants.some((item) => item.id === restaurant.id)) {
-            return state;
+          const alreadyBlocked = state.blockedRestaurants.some(
+            (item) => item.id === restaurant.id,
+          );
+          const existingStamp = state.favoriteStamps[restaurant.id];
+          const nextStamps =
+            existingStamp && existingStamp.favorited
+              ? {
+                  ...state.favoriteStamps,
+                  [restaurant.id]: { ...existingStamp, favorited: false },
+                }
+              : state.favoriteStamps;
+
+          if (alreadyBlocked) {
+            return { favoriteStamps: nextStamps };
           }
           return {
             blockedRestaurants: [
               { id: restaurant.id, name: restaurant.name, blockedAt: now },
               ...state.blockedRestaurants,
             ],
+            favoriteStamps: nextStamps,
           };
         }),
 

@@ -1,7 +1,12 @@
 import type { RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useEffect, useState } from 'react';
-import { DestinyWheel, formatCategoryLabel, formatCuisineLabel } from '../components/composite';
+import { Image, type ImageSourcePropType } from 'react-native';
+import {
+  DestinyWheel,
+  formatCategoryLabel,
+  formatCuisineLabel,
+} from '../components/composite';
 import {
   AppBox,
   AppButton,
@@ -20,17 +25,22 @@ export interface DecisionScreenProps {
   route: RouteProp<RootStackParamList, 'Decision'>;
 }
 
+const DISH_NOODLE: ImageSourcePropType = require('../../assets/figma/dish-noodle.png');
+const DISH_RICE: ImageSourcePropType = require('../../assets/figma/dish-rice.png');
+
 function MatchCard({
   label,
   restaurant,
   travelMode,
   surface,
+  illustration,
   onPick,
 }: {
   label: string;
   restaurant: RestaurantCardDTO;
   travelMode: TravelMode;
   surface: 'peachAccent' | 'slateSurface';
+  illustration: ImageSourcePropType;
   onPick: () => void;
 }): React.ReactElement {
   const theme = useAppTheme();
@@ -44,41 +54,60 @@ function MatchCard({
 
   return (
     <AppCard
+      retro
       onPress={onPick}
       accessibilityLabel={`${label} ${restaurant.name}`}
-      style={{
-        backgroundColor: theme[surface],
-        borderColor: theme.ink,
-        borderWidth: 2,
-      }}
+      style={{ backgroundColor: theme[surface] }}
     >
-      <AppBox row align="center" justify="space-between" style={{ marginBottom: spacing.xs }}>
-        <AppBox
-          bg="card"
-          borderColor="ink"
-          borderWidth={1}
-          radius={99}
-          paddingH={10}
-          paddingV={2}
-        >
-          <AppText variant="label" weight="bold">
-            {label}
+      <AppBox row align="center" justify="space-between" gap={spacing.sm}>
+        <AppBox flex={1}>
+          <AppBox row align="center" gap={spacing.xs} style={{ marginBottom: spacing.xs }}>
+            <AppBox
+              bg="card"
+              borderColor="ink"
+              borderWidth={1.5}
+              radius={99}
+              paddingH={10}
+              paddingV={2}
+            >
+              <AppText variant="label" weight="bold">
+                {label}
+              </AppText>
+            </AppBox>
+            <AppText variant="caption" weight="bold" tone="primary">
+              {restaurant.priceRange}
+            </AppText>
+          </AppBox>
+
+          <AppText variant="h2" weight="bold" numberOfLines={2} style={{ marginBottom: spacing.xs }}>
+            {restaurant.name}
+          </AppText>
+          <AppText variant="caption" weight="semibold">
+            {`${travelText} · ${primaryCategory}`}
           </AppText>
         </AppBox>
-        <AppText variant="caption" weight="bold" tone="primary">
-          {restaurant.priceRange}
-        </AppText>
+
+        <Image
+          source={illustration}
+          accessibilityLabel={restaurant.name}
+          style={{ width: 82, height: 82 }}
+          resizeMode="contain"
+        />
       </AppBox>
 
-      <AppText variant="h2" weight="bold" numberOfLines={2} style={{ marginBottom: spacing.xs }}>
-        {restaurant.name}
-      </AppText>
-
-      <AppText variant="caption" weight="semibold" style={{ marginBottom: spacing.sm }}>
-        {`${travelText} · ${primaryCategory}`}
-      </AppText>
-
-      <AppBox row align="center" justify="space-between" gap={spacing.xs}>
+      <AppBox
+        row
+        align="center"
+        justify="space-between"
+        gap={spacing.xs}
+        style={{
+          marginTop: spacing.sm,
+          paddingTop: spacing.sm,
+          borderTopWidth: 1,
+          borderTopColor: theme.ink,
+          borderStyle: 'dashed',
+        }}
+      >
         <AppBox row wrap gap={spacing.xs} style={{ flex: 1 }}>
           {restaurant.tags.slice(0, 2).map((tag) => (
             <AppBox
@@ -104,7 +133,7 @@ function MatchCard({
           paddingH={14}
           paddingV={6}
         >
-          <AppText variant="caption" weight="bold">
+          <AppText variant="caption" weight="bold" tone="ink">
             選這家 →
           </AppText>
         </AppBox>
@@ -124,7 +153,7 @@ export function DecisionScreen({
     tournament,
     startTournament,
     chooseTournamentSide,
-    spinWheel,
+    selectWheelWinner,
     selectDirectly,
   } = useDecisionSession();
 
@@ -140,7 +169,7 @@ export function DecisionScreen({
 
   const totalMatches = Math.max(1, candidates.slice(0, 5).length - 1);
   const currentStep = tournament
-    ? Math.min(totalMatches, tournament.round + tournament.currentMatchIndex)
+    ? Math.min(totalMatches, tournament.completedMatches + 1)
     : 1;
 
   const handlePickSide = (id: string) => {
@@ -163,8 +192,8 @@ export function DecisionScreen({
     }
   }, [navigation, tab, tournament?.winner]);
 
-  const handleWheelFinished = () => {
-    spinWheel();
+  const handleWheelPicked = (chosen: RestaurantCardDTO, blameMessage: string) => {
+    selectWheelWinner(chosen, blameMessage);
     navigation.navigate('Result');
   };
 
@@ -198,7 +227,7 @@ export function DecisionScreen({
       </AppBox>
 
       {candidates.length === 0 ? (
-        <AppCard>
+        <AppCard retro>
           <AppText variant="title" weight="bold" style={{ marginBottom: spacing.xs }}>
             目前沒有足夠的候選店家
           </AppText>
@@ -216,7 +245,7 @@ export function DecisionScreen({
         <AppBox gap={spacing.sm + 4}>
           <AppCard
             elevated={false}
-            style={{ backgroundColor: theme.surfaceWarm, borderColor: theme.border }}
+            style={{ backgroundColor: theme.surfaceWarm, borderColor: theme.ink, borderWidth: 1.5 }}
           >
             <AppBox row align="center" justify="space-between" style={{ marginBottom: spacing.xs }}>
               <AppText variant="body" weight="bold">
@@ -233,7 +262,9 @@ export function DecisionScreen({
                   flex={1}
                   radius={99}
                   bg={idx < currentStep ? 'primaryGold' : 'disabledBg'}
-                  style={{ height: 8 }}
+                  borderColor={idx < currentStep ? 'ink' : 'border'}
+                  borderWidth={1}
+                  style={{ height: 10 }}
                 />
               ))}
             </AppBox>
@@ -246,6 +277,7 @@ export function DecisionScreen({
                 restaurant={tournament.currentMatch.left}
                 travelMode={criteria.travelMode ?? 'walk'}
                 surface="peachAccent"
+                illustration={DISH_NOODLE}
                 onPick={() => handlePickSide(tournament.currentMatch!.left.id)}
               />
 
@@ -269,11 +301,12 @@ export function DecisionScreen({
                 restaurant={tournament.currentMatch.right}
                 travelMode={criteria.travelMode ?? 'walk'}
                 surface="slateSurface"
+                illustration={DISH_RICE}
                 onPick={() => handlePickSide(tournament.currentMatch!.right.id)}
               />
             </AppBox>
           ) : (
-            <AppCard>
+            <AppCard retro>
               <AppText variant="title" weight="bold" style={{ marginBottom: spacing.xs }}>
                 {candidates[0].name}
               </AppText>
@@ -302,7 +335,7 @@ export function DecisionScreen({
       ) : (
         <DestinyWheel
           candidates={candidates}
-          onSpinAndSelect={handleWheelFinished}
+          onWheelPicked={handleWheelPicked}
         />
       )}
     </AppScreen>
