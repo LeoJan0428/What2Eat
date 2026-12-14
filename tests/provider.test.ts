@@ -62,6 +62,51 @@ describe('OSM 免費資料源推斷與轉換 (osmProvider)', () => {
     expect(list[0].isSpicy).toBe(true);
   });
 
+  it('Overpass 回傳 HTTP 200 封鎖錯誤 JSON 時自動切換至 Nominatim 區域真店並過濾路名雜訊', async () => {
+    const mockFetch: typeof fetch = async (input) => {
+      const url = String(input);
+      if (url.includes('overpass-api.de')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            error: 'Your queries are permanently banned from overpass-api.de.',
+          }),
+        } as Response;
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => [
+          {
+            place_id: 101,
+            name: '民族路一段',
+            category: 'highway',
+            type: 'residential',
+            lat: '22.9971',
+            lon: '120.2129',
+            address: { city: '臺南市', suburb: '東區', road: '民族路一段' },
+          },
+          {
+            place_id: 202,
+            name: '八羽義大利麵',
+            category: 'amenity',
+            type: 'restaurant',
+            lat: '25.0462',
+            lon: '121.5098',
+            address: { city: '臺北市', suburb: '萬華區', road: '中華路一段' },
+          },
+        ],
+      } as Response;
+    };
+
+    const list = await fetchOsmNearbyRestaurants(TAIPEI_STATION, 1200, mockFetch);
+    expect(list).toHaveLength(1);
+    expect(list[0].name).toBe('八羽義大利麵');
+    expect(list[0].address).toBe('臺北市萬華區中華路一段');
+    expect(list[0].cuisines).toContain('italian');
+  });
+
   it('searchLocationsByQuery 解析 Nominatim 地址清單、去重並編碼 Google Maps 連結', async () => {
     const mockFetch: typeof fetch = async () =>
       ({
