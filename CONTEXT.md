@@ -24,11 +24,10 @@ tech_stack: [React Native, Expo, TypeScript, Zustand, OSM Overpass, Firebase Fir
 3. **OSM 誠實標記**：OSM 來源 `rating`/`imageUrl` 為 `null`、`dietaryConfidence` 為 `estimated`，UI 須標示僅供參考並提供跳 Google Maps。
 
 ## 🟢 最近完成事項 (Recent Done - Last 3 Items)
-- [x] **M2 多人引擎與 Firestore 同步基礎建設** (`2026-12-16`)：落地 `room.dto.ts`、`groupEngine.ts`（`F12/F23/F24/F7`）、`FirestoreRoomRepository`、`useRoomSubscription`、`firestore.rules` 與 Jest 測試，待設計定稿後套版 UI。
+- [x] **M2 多人 Figma 定稿整理＋前端全流程接線** (`2026-12-16`)：於 Figma `Ready for Dev` 建立 `M2｜多人匿名房・定稿`（9 主畫面＋4 態 P0），實作 `GroupRoomScreen`、8 個多人視圖與 `/room/:code` 路由。
+- [x] **M2 多人引擎與 Firestore 同步基礎建設** (`2026-12-16`)：落地 `room.dto.ts`、`groupEngine.ts`（`F12/F23/F24/F7`）、`FirestoreRoomRepository`、`useRoomSubscription`、`firestore.rules` 與 Jest 測試。
 - [x] **完成 Ticket-004：對齊 Figma `87:2` 實作 MVP-1 全互動流程與回訪集星卡** (`2026-12-14`)：落地珊瑚橘主題、擴充積木、Zustand/AsyncStorage 持久化、5 大畫面、40 標籤篩選抽屜與邊界狀態。
-- [x] **完成 Ticket-002：全地區混合資料源、擴充篩選與決策引擎** (`2026-12-11`)：落地 OSM Overpass/Nominatim、`HybridRestaurantProvider`、28 家雲科精裝庫、`src/engine/` 與 `useDecisionEngine`。
 
 ## 🚀 即刻下一步行動 (Immediate Next Action)
 - [ ] **設定 Firebase Spark 專案**：依 `.env.example` 填入 `EXPO_PUBLIC_FIREBASE_*` 並部署 `firestore.rules`。
-- [ ] **設計組交付 M2 與補齊邊界至 Figma `🚀 Ready for Dev`**：依 M2 6 組提示詞繪製多人大廳、地雷否決、5-3-1、5 顆星盲投、群體輪盤與結果頁。
-- [ ] **接線多人正式 UI 與 `/room/:code` (Ticket-005/006 收尾)**：取得 Figma `🚀 Ready for Dev` 定稿後實作畫面並雙機連線驗收。
+- [ ] **雙機實機互測 (Ticket-005/006 收尾)**：驗證 Expo Go 主揪建房＋手機瀏覽器 `/room/:code` 訪客投票 30 秒內開獎。

@@ -4,6 +4,7 @@ import React from 'react';
 import {
   DecisionScreen,
   FavoriteStampScreen,
+  GroupRoomScreen,
   HomeScreen,
   RecommendScreen,
   ResultScreen,
@@ -21,7 +22,7 @@ const linking: LinkingOptions<RootStackParamList> = {
       Decision: 'decision',
       Result: 'result',
       FavoriteStamp: 'stamps',
-      RoomPlaceholder: 'room/:code',
+      GroupRoom: 'room/:code',
     },
   },
 };
@@ -38,7 +39,7 @@ export function AppNavigator(): React.ReactElement {
         <Stack.Screen name="Decision" component={DecisionScreen} />
         <Stack.Screen name="Result" component={ResultScreen} />
         <Stack.Screen name="FavoriteStamp" component={FavoriteStampScreen} />
-        <Stack.Screen name="RoomPlaceholder" component={HomeScreen} />
+        <Stack.Screen name="GroupRoom" component={GroupRoomScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );
