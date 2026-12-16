@@ -19,12 +19,13 @@ import {
   type RoomFallbackReason,
 } from '../types/room.dto';
 import { spinScapegoatWheel } from './decisionEngine';
-import { filterAndRankRestaurants } from './filterEngine';
+import { clampCandidateCount, filterAndRankRestaurants } from './filterEngine';
 
 export const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 export interface GroupVetoEvaluation {
   candidates: RestaurantCardDTO[];
+  eligiblePool: RestaurantCardDTO[];
   gameMode: GroupGameMode;
   fallbackReason: RoomFallbackReason | null;
   relaxedNotes: string[];
@@ -92,7 +93,11 @@ export function selectGroupGameMode(
   if (candidateCount === 0) {
     return 'wheel_fallback';
   }
-  if (participantCount === 2 && candidateCount >= CAKE_531_SHORTLIST_COUNT) {
+  if (
+    participantCount === 2 &&
+    candidateCount >= CAKE_531_SHORTLIST_COUNT &&
+    candidateCount <= CAKE_531_INITIAL_COUNT
+  ) {
     return 'cake_531';
   }
   return 'star_budget';
@@ -142,17 +147,20 @@ export function evaluateGroupVetoPool(
   baseCriteria: FilterCriteria,
   vetoes: readonly ParticipantVetoPayload[],
   participantCount: number,
+  candidateLimit: number = CAKE_531_INITIAL_COUNT,
 ): GroupVetoEvaluation {
+  const effectiveLimit = clampCandidateCount(candidateLimit);
   const merged = mergeGroupVetoes(baseCriteria, vetoes);
   const primary = filterAndRankRestaurants(
     restaurants,
     merged,
-    CAKE_531_INITIAL_COUNT,
+    effectiveLimit,
   );
 
   if (primary.candidates.length > 0) {
     return {
       candidates: primary.candidates,
+      eligiblePool: primary.eligiblePool,
       gameMode: selectGroupGameMode(participantCount, primary.candidates.length),
       fallbackReason: null,
       relaxedNotes: primary.relaxedNotes,
@@ -171,12 +179,13 @@ export function evaluateGroupVetoPool(
   const dietaryOnly = filterAndRankRestaurants(
     restaurants,
     dietaryOnlyCriteria,
-    CAKE_531_INITIAL_COUNT,
+    effectiveLimit,
   );
 
   if (dietaryOnly.candidates.length > 0) {
     return {
       candidates: dietaryOnly.candidates,
+      eligiblePool: dietaryOnly.eligiblePool,
       gameMode: 'wheel_fallback',
       fallbackReason: 'zero_intersection',
       relaxedNotes: [
@@ -190,11 +199,12 @@ export function evaluateGroupVetoPool(
   const baseFallback = filterAndRankRestaurants(
     restaurants,
     baseCriteria,
-    CAKE_531_INITIAL_COUNT,
+    effectiveLimit,
   );
 
   return {
     candidates: baseFallback.candidates,
+    eligiblePool: baseFallback.eligiblePool,
     gameMode: 'wheel_fallback',
     fallbackReason: 'zero_intersection',
     relaxedNotes: [

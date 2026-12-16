@@ -46,6 +46,19 @@ export interface RoomRepository {
     vote: ParticipantStarVote,
   ): Promise<RoomPublicState>;
   settleRoom(roomCode: string, hostToken: string): Promise<RoomPublicState>;
+  updateCandidateConfig(
+    roomCode: string,
+    hostToken: string,
+    config: { candidateLimit?: number; nextBatch?: boolean },
+  ): Promise<RoomPublicState>;
+  switchToWheelMode(
+    roomCode: string,
+    hostToken: string,
+  ): Promise<RoomPublicState>;
+  startWheelSpin(
+    roomCode: string,
+    hostToken: string,
+  ): Promise<RoomPublicState>;
   spinFallbackWheel(
     roomCode: string,
     hostToken: string,

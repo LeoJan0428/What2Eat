@@ -1,4 +1,5 @@
 export * from './AudioSettingsModal';
+export * from './CandidateCountBar';
 export * from './DestinyWheel';
 export * from './FilterDrawerModal';
 export * from './HomeOriginSection';
@@ -7,5 +8,6 @@ export * from './LocationSearchModal';
 export * from './MunchIcons';
 export * from './MunchMascot';
 export * from './RestaurantTopCard';
+export * from './WheelCanvas';
 export * from './filterOptions';
 export * from './group';

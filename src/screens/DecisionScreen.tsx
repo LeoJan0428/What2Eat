@@ -3,6 +3,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useEffect, useState } from 'react';
 import { Image, type ImageSourcePropType } from 'react-native';
 import {
+  CandidateCountBar,
   DestinyWheel,
   formatCategoryLabel,
   formatCuisineLabel,
@@ -148,10 +149,12 @@ export function DecisionScreen({
 }: DecisionScreenProps): React.ReactElement {
   const theme = useAppTheme();
   const {
+    candidateCount,
     candidates,
     eligiblePool,
     criteria,
     tournament,
+    setCandidateCount,
     refreshTopThree,
     startTournament,
     chooseTournamentSide,
@@ -169,7 +172,7 @@ export function DecisionScreen({
     }
   }, [candidates.length, startTournament, tournament]);
 
-  const totalMatches = Math.max(1, candidates.slice(0, 5).length - 1);
+  const totalMatches = Math.max(1, candidates.length - 1);
   const currentStep = tournament
     ? Math.min(totalMatches, tournament.completedMatches + 1)
     : 1;
@@ -226,6 +229,15 @@ export function DecisionScreen({
             style={{ width: '100%' }}
           />
         </AppBox>
+      </AppBox>
+
+      <AppBox style={{ marginBottom: spacing.md }}>
+        <CandidateCountBar
+          label="候選家數："
+          value={candidateCount}
+          poolSize={eligiblePool.length}
+          onChange={setCandidateCount}
+        />
       </AppBox>
 
       {candidates.length === 0 ? (

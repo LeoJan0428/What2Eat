@@ -1,27 +1,31 @@
 import {
   applyCake531FinalPick,
   applyCake531Shortlist,
+  buildJoinedGuestParticipant,
+  buildNewRoomPublicState,
+  buildRestartedRoomState,
+  clampCandidateCount,
   createCake531State,
   createDefaultFilterCriteria,
+  createRoomWheelSpin,
   evaluateGroupVetoPool,
   generateRoomCode,
   isRoomExpired,
   isValidRoomCode,
   normalizeRoomCode,
-  resolveGroupWheelFallback,
+  recomputeRoomCandidateBatch,
+  recomputeRoomCounts,
+  resolveRoomSpinResult,
   tallyStarBudgetVotes,
   validateStarVote,
 } from '../engine';
 import type { FilterCriteria, RestaurantCardDTO } from '../types/restaurant.dto';
-import {
-  ROOM_MAX_PARTICIPANTS,
-  ROOM_TTL_MS,
-  type CreateRoomInput,
-  type ParticipantStarVote,
-  type ParticipantVetoPayload,
-  type RoomBallotPrivate,
-  type RoomParticipantPublic,
-  type RoomPublicState,
+import type {
+  CreateRoomInput,
+  ParticipantStarVote,
+  ParticipantVetoPayload,
+  RoomBallotPrivate,
+  RoomPublicState,
 } from '../types/room.dto';
 import type { RoomRepository, RoomSubscribeCallback } from './roomRepository';
 
@@ -32,20 +36,6 @@ interface InternalRoomRecord {
 
 function clonePublicState(state: RoomPublicState): RoomPublicState {
   return JSON.parse(JSON.stringify(state)) as RoomPublicState;
-}
-
-function recomputeCounts(state: RoomPublicState): RoomPublicState {
-  const sortedParticipants = [...state.participants].sort(
-    (a, b) => a.seatNumber - b.seatNumber,
-  );
-  return {
-    ...state,
-    participants: sortedParticipants,
-    totalCount: sortedParticipants.length,
-    vetoSubmittedCount: sortedParticipants.filter((p) => p.hasSubmittedVeto)
-      .length,
-    votedCount: sortedParticipants.filter((p) => p.hasSubmittedVote).length,
-  };
 }
 
 export class InMemoryRoomRepository implements RoomRepository {
@@ -103,53 +93,17 @@ export class InMemoryRoomRepository implements RoomRepository {
   }
 
   public async createRoom(input: CreateRoomInput): Promise<RoomPublicState> {
-    const now = this.nowFn();
     const roomCode = this.allocateUniqueCode();
-    const hostParticipant: RoomParticipantPublic = {
-      guestToken: input.hostToken,
-      seatNumber: 1,
-      isHost: true,
-      joinedAt: now,
-      hasSubmittedVeto: false,
-      hasSubmittedVote: false,
-    };
-
-    const publicState = recomputeCounts({
-      roomCode,
-      status: 'lobby',
-      hostToken: input.hostToken,
-      createdAt: now,
-      expiresAt: now + ROOM_TTL_MS,
-      maxParticipants: ROOM_MAX_PARTICIPANTS,
-      origin: input.origin,
-      travelMode: input.travelMode,
-      gameMode: null,
-      participants: [hostParticipant],
-      vetoSubmittedCount: 0,
-      votedCount: 0,
-      totalCount: 1,
-      candidates: [],
-      cake531: null,
-      fallbackReason: null,
-      result: null,
-    });
-
-    this.rooms.set(roomCode, {
-      publicState,
-      ballots: new Map(),
-    });
+    const publicState = buildNewRoomPublicState(roomCode, input, this.nowFn());
+    this.rooms.set(roomCode, { publicState, ballots: new Map() });
     this.notify(roomCode);
     return clonePublicState(publicState);
   }
 
-  public async joinRoom(
-    roomCode: string,
-    guestToken: string,
-  ): Promise<RoomPublicState> {
+  public async joinRoom(roomCode: string, guestToken: string): Promise<RoomPublicState> {
     const record = this.getActiveRecord(roomCode);
     const state = record.publicState;
-    const existing = state.participants.find((p) => p.guestToken === guestToken);
-    if (existing) {
+    if (state.participants.some((p) => p.guestToken === guestToken)) {
       return clonePublicState(state);
     }
     if (state.participants.length >= state.maxParticipants) {
@@ -159,20 +113,12 @@ export class InMemoryRoomRepository implements RoomRepository {
       throw new Error('此房間已完成開獎。');
     }
 
-    const maxSeat = state.participants.reduce(
-      (max, p) => Math.max(max, p.seatNumber),
-      0,
-    );
-    const nextParticipant: RoomParticipantPublic = {
+    const nextParticipant = buildJoinedGuestParticipant(
+      state.participants,
       guestToken,
-      seatNumber: maxSeat + 1,
-      isHost: false,
-      joinedAt: this.nowFn(),
-      hasSubmittedVeto: false,
-      hasSubmittedVote: false,
-    };
-
-    record.publicState = recomputeCounts({
+      this.nowFn(),
+    );
+    record.publicState = recomputeRoomCounts({
       ...state,
       participants: [...state.participants, nextParticipant],
     });
@@ -187,7 +133,7 @@ export class InMemoryRoomRepository implements RoomRepository {
       return;
     }
     record.ballots.delete(guestToken);
-    record.publicState = recomputeCounts({
+    record.publicState = recomputeRoomCounts({
       ...record.publicState,
       participants: record.publicState.participants.filter(
         (p) => p.guestToken !== guestToken,
@@ -243,7 +189,7 @@ export class InMemoryRoomRepository implements RoomRepository {
       updatedAt: this.nowFn(),
     });
 
-    record.publicState = recomputeCounts({
+    record.publicState = recomputeRoomCounts({
       ...record.publicState,
       participants: record.publicState.participants.map((p) =>
         p.guestToken === guestToken ? { ...p, hasSubmittedVeto: true } : p,
@@ -283,6 +229,7 @@ export class InMemoryRoomRepository implements RoomRepository {
       criteria,
       vetoes,
       record.publicState.participants.length,
+      clampCandidateCount(record.publicState.candidateLimit),
     );
 
     const cake531 =
@@ -295,13 +242,16 @@ export class InMemoryRoomRepository implements RoomRepository {
           )
         : null;
 
-    record.publicState = recomputeCounts({
+    record.publicState = recomputeRoomCounts({
       ...record.publicState,
       status: 'voting',
       gameMode: evaluation.gameMode,
       candidates: evaluation.candidates,
+      eligiblePool: evaluation.eligiblePool,
+      batchOffset: 0,
       cake531,
       fallbackReason: evaluation.fallbackReason,
+      wheelSpin: null,
       result: null,
       participants: record.publicState.participants.map((p) => ({
         ...p,
@@ -325,7 +275,7 @@ export class InMemoryRoomRepository implements RoomRepository {
     }
 
     const nextCake = applyCake531Shortlist(state.cake531, guestToken, selectedIds);
-    record.publicState = recomputeCounts({
+    record.publicState = recomputeRoomCounts({
       ...state,
       cake531: nextCake,
       participants: state.participants.map((p) =>
@@ -355,7 +305,7 @@ export class InMemoryRoomRepository implements RoomRepository {
       this.nowFn(),
     );
 
-    record.publicState = recomputeCounts({
+    record.publicState = recomputeRoomCounts({
       ...state,
       status: 'resolved',
       cake531: nextState,
@@ -399,7 +349,7 @@ export class InMemoryRoomRepository implements RoomRepository {
       updatedAt: this.nowFn(),
     });
 
-    record.publicState = recomputeCounts({
+    record.publicState = recomputeRoomCounts({
       ...state,
       participants: state.participants.map((p) =>
         p.guestToken === guestToken ? { ...p, hasSubmittedVote: true } : p,
@@ -448,10 +398,116 @@ export class InMemoryRoomRepository implements RoomRepository {
         gameMode: 'wheel_fallback',
         fallbackReason: tally.fallbackReason,
         candidates: tally.tiedCandidates,
+        wheelSpin: null,
         result: null,
       };
     }
 
+    this.notify(state.roomCode);
+    return clonePublicState(record.publicState);
+  }
+
+  public async updateCandidateConfig(
+    roomCode: string,
+    hostToken: string,
+    config: { candidateLimit?: number; nextBatch?: boolean },
+  ): Promise<RoomPublicState> {
+    const record = this.getActiveRecord(roomCode);
+    this.requireHost(record, hostToken);
+    const state = record.publicState;
+    if (state.status === 'resolved') {
+      throw new Error('本局已開獎，請重開一輪後再調整家數。');
+    }
+    if (state.status !== 'voting') {
+      const nextLimit =
+        config.candidateLimit !== undefined
+          ? clampCandidateCount(config.candidateLimit)
+          : clampCandidateCount(state.candidateLimit);
+      record.publicState = { ...state, candidateLimit: nextLimit };
+      this.notify(state.roomCode);
+      return clonePublicState(record.publicState);
+    }
+    if (state.wheelSpin) {
+      throw new Error('輪盤旋轉中，請等待開獎完成後再調整名單。');
+    }
+    const pool = state.eligiblePool.length > 0 ? state.eligiblePool : state.candidates;
+    if (pool.length === 0) {
+      throw new Error('目前沒有可切換的候選餐廳池。');
+    }
+    const next = recomputeRoomCandidateBatch({
+      eligiblePool: pool,
+      currentLimit: state.candidateLimit,
+      currentOffset: state.batchOffset,
+      currentGameMode: state.gameMode,
+      participants: state.participants,
+      config,
+    });
+    if (next.shouldResetVotes) {
+      for (const [token, ballot] of record.ballots.entries()) {
+        record.ballots.set(token, { ...ballot, starVotes: null });
+      }
+    }
+    record.publicState = recomputeRoomCounts({
+      ...state,
+      candidateLimit: next.candidateLimit,
+      batchOffset: next.batchOffset,
+      candidates: next.candidates,
+      gameMode: next.gameMode,
+      cake531: next.cake531,
+      wheelSpin: null,
+      participants: next.shouldResetVotes
+        ? state.participants.map((p) => ({ ...p, hasSubmittedVote: false }))
+        : state.participants,
+    });
+    this.notify(state.roomCode);
+    return clonePublicState(record.publicState);
+  }
+
+  public async switchToWheelMode(
+    roomCode: string,
+    hostToken: string,
+  ): Promise<RoomPublicState> {
+    const record = this.getActiveRecord(roomCode);
+    this.requireHost(record, hostToken);
+    const state = record.publicState;
+    if (state.status !== 'voting' || state.candidates.length === 0) {
+      throw new Error('目前無法切換至群體輪盤模式。');
+    }
+    record.publicState = {
+      ...state,
+      gameMode: 'wheel_fallback',
+      fallbackReason: 'host_selected',
+      wheelSpin: null,
+      result: null,
+    };
+    this.notify(state.roomCode);
+    return clonePublicState(record.publicState);
+  }
+
+  public async startWheelSpin(
+    roomCode: string,
+    hostToken: string,
+  ): Promise<RoomPublicState> {
+    const record = this.getActiveRecord(roomCode);
+    this.requireHost(record, hostToken);
+    const state = record.publicState;
+    if (state.status !== 'voting' || state.candidates.length === 0) {
+      throw new Error('目前無法轉動群體輪盤。');
+    }
+    const now = this.nowFn();
+    if (state.wheelSpin && now - state.wheelSpin.startedAt < state.wheelSpin.durationMs + 5000) {
+      return clonePublicState(state);
+    }
+    const wheelSpin = createRoomWheelSpin(state.candidates, this.rngFn, now);
+    if (!wheelSpin) {
+      throw new Error('無可用候選餐廳可轉動輪盤。');
+    }
+    record.publicState = {
+      ...state,
+      gameMode: 'wheel_fallback',
+      fallbackReason: state.fallbackReason ?? 'host_selected',
+      wheelSpin,
+    };
     this.notify(state.roomCode);
     return clonePublicState(record.publicState);
   }
@@ -468,10 +524,10 @@ export class InMemoryRoomRepository implements RoomRepository {
     }
 
     const reason = state.fallbackReason ?? 'zero_intersection';
-    const result = resolveGroupWheelFallback(
+    const result = resolveRoomSpinResult(
       state.candidates,
+      state.wheelSpin,
       reason,
-      undefined,
       state.votedCount,
       this.rngFn,
       this.nowFn(),
@@ -485,35 +541,18 @@ export class InMemoryRoomRepository implements RoomRepository {
       status: 'resolved',
       gameMode: 'wheel_fallback',
       fallbackReason: reason,
+      wheelSpin: null,
       result,
     };
     this.notify(state.roomCode);
     return clonePublicState(record.publicState);
   }
 
-  public async restartRoom(
-    roomCode: string,
-    hostToken: string,
-  ): Promise<RoomPublicState> {
+  public async restartRoom(roomCode: string, hostToken: string): Promise<RoomPublicState> {
     const record = this.getActiveRecord(roomCode);
     this.requireHost(record, hostToken);
-
     record.ballots.clear();
-    record.publicState = recomputeCounts({
-      ...record.publicState,
-      status: 'lobby',
-      gameMode: null,
-      candidates: [],
-      cake531: null,
-      fallbackReason: null,
-      result: null,
-      participants: record.publicState.participants.map((p) => ({
-        ...p,
-        hasSubmittedVeto: false,
-        hasSubmittedVote: false,
-      })),
-    });
-
+    record.publicState = buildRestartedRoomState(record.publicState);
     this.notify(record.publicState.roomCode);
     return clonePublicState(record.publicState);
   }

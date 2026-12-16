@@ -285,6 +285,31 @@ function passesSoftTravelAndTime(
 }
 
 export const NEAREST_POOL_LIMIT = 20;
+export const MIN_CANDIDATE_COUNT = 3;
+
+export function clampCandidateCount(count?: number): number {
+  if (typeof count !== 'number' || !Number.isFinite(count)) {
+    return 5;
+  }
+  return Math.min(NEAREST_POOL_LIMIT, Math.max(MIN_CANDIDATE_COUNT, Math.round(count)));
+}
+
+export function sliceWrappedCandidates(
+  pool: readonly RestaurantCardDTO[],
+  offset: number,
+  count: number,
+): RestaurantCardDTO[] {
+  if (pool.length === 0) {
+    return [];
+  }
+  const actualCount = Math.min(Math.max(1, Math.round(count)), pool.length);
+  const start = ((offset % pool.length) + pool.length) % pool.length;
+  const result: RestaurantCardDTO[] = [];
+  for (let i = 0; i < actualCount; i += 1) {
+    result.push(pool[(start + i) % pool.length]);
+  }
+  return result;
+}
 
 interface DistanceWrappedItem {
   restaurant: RestaurantCardDTO;
@@ -296,7 +321,7 @@ export function filterAndRankRestaurants(
   criteria: FilterCriteria,
   maxCandidates: number = 5,
 ): FilterResult {
-  const cap = Math.min(5, Math.max(3, maxCandidates));
+  const cap = Math.min(NEAREST_POOL_LIMIT, Math.max(1, maxCandidates));
   const origin = resolveOrigin(criteria);
   const travelMode = criteria.travelMode ?? 'walk';
 

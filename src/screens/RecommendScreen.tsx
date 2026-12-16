@@ -2,6 +2,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useMemo, useState } from 'react';
 import { ActivityIndicator } from 'react-native';
 import {
+  CandidateCountBar,
   countActiveDrawerFilters,
   FilterDrawerModal,
   LocationSearchModal,
@@ -35,12 +36,14 @@ export function RecommendScreen({
     dataSource,
     origin,
     criteria,
+    candidateCount,
     candidates,
     eligiblePool,
     topThree,
     relaxedNotes,
     selectOriginAndLoad,
     updateCriteria,
+    setCandidateCount,
     resetFilters,
     refreshTopThree,
     startTournament,
@@ -96,7 +99,7 @@ export function RecommendScreen({
   const footer =
     status === 'ready' && candidates.length > 0 ? (
       <AppButton
-        label="還是選不出來？進入二選一／輪盤 →"
+        label={`還是選不出來？進入二選一／輪盤（${candidates.length} 家）→`}
         variant="gold"
         size="lg"
         fullWidth
@@ -139,7 +142,7 @@ export function RecommendScreen({
         <AppBox row align="center" justify="space-between" gap={spacing.sm}>
           <AppBox flex={1}>
             <AppText variant="h2" weight="bold">
-              附近吃什麼？先從這 3 家下手。
+              {`附近吃什麼？先從這 ${topThree.length} 家下手。`}
             </AppText>
             {status === 'ready' && eligiblePool.length > 0 ? (
               <AppText variant="label" tone="muted" style={{ marginTop: 2 }}>
@@ -158,7 +161,7 @@ export function RecommendScreen({
             paddingV={6}
           >
             <AppText variant="title" weight="bold" tone="primary">
-              {`0${topThree.length}`}
+              {String(topThree.length).padStart(2, '0')}
             </AppText>
             <AppText variant="label" weight="bold">
               間推薦
@@ -188,6 +191,15 @@ export function RecommendScreen({
           tone="slate"
           selected={activeFilterCount > 0}
           onPress={() => setDrawerOpen(true)}
+        />
+      </AppBox>
+
+      <AppBox style={{ marginBottom: spacing.sm }}>
+        <CandidateCountBar
+          label="顯示家數："
+          value={candidateCount}
+          poolSize={eligiblePool.length}
+          onChange={setCandidateCount}
         />
       </AppBox>
 

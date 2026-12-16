@@ -31,7 +31,7 @@ export function getTopRecommendations(
   candidates: readonly RestaurantCardDTO[],
   count: number = 3,
 ): RestaurantCardDTO[] {
-  const safeCount = Math.min(5, Math.max(1, count));
+  const safeCount = Math.min(20, Math.max(1, count));
   return candidates.slice(0, safeCount);
 }
 
@@ -40,7 +40,7 @@ export function getAlternativeBatch(
   previouslyShownIds: readonly string[],
   count: number = 3,
 ): RestaurantCardDTO[] {
-  const safeCount = Math.min(5, Math.max(1, count));
+  const safeCount = Math.min(20, Math.max(1, count));
   const unseen = allScored.filter(
     (item) => !previouslyShownIds.includes(item.id),
   );
@@ -68,7 +68,7 @@ function buildMatchAt(
 export function createTournament(
   candidates: readonly RestaurantCardDTO[],
 ): TournamentState {
-  const pool = candidates.slice(0, 5);
+  const pool = candidates.slice(0, 20);
   if (pool.length === 0) {
     return {
       round: 1,

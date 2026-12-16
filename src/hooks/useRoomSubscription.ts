@@ -31,7 +31,11 @@ export interface UseRoomSubscriptionResult {
   loading: boolean;
   error: string | null;
   snapshot: RoomSnapshotView | null;
-  createRoom: (origin: GeoPoint, travelMode: TravelMode) => Promise<RoomPublicState | null>;
+  createRoom: (
+    origin: GeoPoint,
+    travelMode: TravelMode,
+    candidateLimit?: number,
+  ) => Promise<RoomPublicState | null>;
   joinRoom: (roomCode: string) => Promise<RoomPublicState | null>;
   leaveRoom: () => Promise<void>;
   startVeto: () => Promise<RoomPublicState | null>;
@@ -40,6 +44,12 @@ export interface UseRoomSubscriptionResult {
     restaurants: readonly RestaurantCardDTO[],
     baseCriteria?: FilterCriteria,
   ) => Promise<RoomPublicState | null>;
+  updateCandidateConfig: (config: {
+    candidateLimit?: number;
+    nextBatch?: boolean;
+  }) => Promise<RoomPublicState | null>;
+  switchToWheelMode: () => Promise<RoomPublicState | null>;
+  startWheelSpin: () => Promise<RoomPublicState | null>;
   submitCake531Shortlist: (
     selectedIds: readonly string[],
   ) => Promise<RoomPublicState | null>;
@@ -146,13 +156,25 @@ export function useRoomSubscription(
     [],
   );
 
+  const runRoomMutation = useCallback(
+    async (action: () => Promise<RoomPublicState>): Promise<RoomPublicState | null> => {
+      const next = await runAction(action);
+      if (next) {
+        setRoomState(next);
+      }
+      return next;
+    },
+    [runAction],
+  );
+
   const createRoom = useCallback(
-    async (origin: GeoPoint, travelMode: TravelMode) =>
+    async (origin: GeoPoint, travelMode: TravelMode, candidateLimit?: number) =>
       runAction(async () => {
         const created = await repositoryRef.current.createRoom({
           hostToken: guestToken,
           origin,
           travelMode,
+          candidateLimit,
         });
         setActiveRoomCode(created.roomCode);
         setRoomState(created);
@@ -193,10 +215,10 @@ export function useRoomSubscription(
       setError('尚未加入任何房間。');
       return null;
     }
-    return runAction(() =>
+    return runRoomMutation(() =>
       repositoryRef.current.startVetoPhase(activeRoomCode, guestToken),
     );
-  }, [activeRoomCode, guestToken, runAction]);
+  }, [activeRoomCode, guestToken, runRoomMutation]);
 
   const submitVeto = useCallback(
     async (veto: ParticipantVetoPayload) => {
@@ -204,11 +226,11 @@ export function useRoomSubscription(
         setError('尚未加入任何房間。');
         return null;
       }
-      return runAction(() =>
+      return runRoomMutation(() =>
         repositoryRef.current.submitVeto(activeRoomCode, guestToken, veto),
       );
     },
-    [activeRoomCode, guestToken, runAction],
+    [activeRoomCode, guestToken, runRoomMutation],
   );
 
   const advanceToVoting = useCallback(
@@ -220,7 +242,7 @@ export function useRoomSubscription(
         setError('尚未加入任何房間。');
         return null;
       }
-      return runAction(() =>
+      return runRoomMutation(() =>
         repositoryRef.current.advanceToVoting(
           activeRoomCode,
           guestToken,
@@ -229,8 +251,45 @@ export function useRoomSubscription(
         ),
       );
     },
-    [activeRoomCode, guestToken, runAction],
+    [activeRoomCode, guestToken, runRoomMutation],
   );
+
+  const updateCandidateConfig = useCallback(
+    async (config: { candidateLimit?: number; nextBatch?: boolean }) => {
+      if (!activeRoomCode) {
+        setError('尚未加入任何房間。');
+        return null;
+      }
+      return runRoomMutation(() =>
+        repositoryRef.current.updateCandidateConfig(
+          activeRoomCode,
+          guestToken,
+          config,
+        ),
+      );
+    },
+    [activeRoomCode, guestToken, runRoomMutation],
+  );
+
+  const switchToWheelMode = useCallback(async () => {
+    if (!activeRoomCode) {
+      setError('尚未加入任何房間。');
+      return null;
+    }
+    return runRoomMutation(() =>
+      repositoryRef.current.switchToWheelMode(activeRoomCode, guestToken),
+    );
+  }, [activeRoomCode, guestToken, runRoomMutation]);
+
+  const startWheelSpin = useCallback(async () => {
+    if (!activeRoomCode) {
+      setError('尚未加入任何房間。');
+      return null;
+    }
+    return runRoomMutation(() =>
+      repositoryRef.current.startWheelSpin(activeRoomCode, guestToken),
+    );
+  }, [activeRoomCode, guestToken, runRoomMutation]);
 
   const submitCake531Shortlist = useCallback(
     async (selectedIds: readonly string[]) => {
@@ -238,7 +297,7 @@ export function useRoomSubscription(
         setError('尚未加入任何房間。');
         return null;
       }
-      return runAction(() =>
+      return runRoomMutation(() =>
         repositoryRef.current.submitCake531Shortlist(
           activeRoomCode,
           guestToken,
@@ -246,7 +305,7 @@ export function useRoomSubscription(
         ),
       );
     },
-    [activeRoomCode, guestToken, runAction],
+    [activeRoomCode, guestToken, runRoomMutation],
   );
 
   const submitCake531FinalPick = useCallback(
@@ -255,7 +314,7 @@ export function useRoomSubscription(
         setError('尚未加入任何房間。');
         return null;
       }
-      return runAction(() =>
+      return runRoomMutation(() =>
         repositoryRef.current.submitCake531FinalPick(
           activeRoomCode,
           guestToken,
@@ -263,7 +322,7 @@ export function useRoomSubscription(
         ),
       );
     },
-    [activeRoomCode, guestToken, runAction],
+    [activeRoomCode, guestToken, runRoomMutation],
   );
 
   const submitStarVote = useCallback(
@@ -272,11 +331,11 @@ export function useRoomSubscription(
         setError('尚未加入任何房間。');
         return null;
       }
-      return runAction(() =>
+      return runRoomMutation(() =>
         repositoryRef.current.submitStarVote(activeRoomCode, guestToken, vote),
       );
     },
-    [activeRoomCode, guestToken, runAction],
+    [activeRoomCode, guestToken, runRoomMutation],
   );
 
   const settleRoom = useCallback(async () => {
@@ -284,30 +343,30 @@ export function useRoomSubscription(
       setError('尚未加入任何房間。');
       return null;
     }
-    return runAction(() =>
+    return runRoomMutation(() =>
       repositoryRef.current.settleRoom(activeRoomCode, guestToken),
     );
-  }, [activeRoomCode, guestToken, runAction]);
+  }, [activeRoomCode, guestToken, runRoomMutation]);
 
   const spinFallbackWheel = useCallback(async () => {
     if (!activeRoomCode) {
       setError('尚未加入任何房間。');
       return null;
     }
-    return runAction(() =>
+    return runRoomMutation(() =>
       repositoryRef.current.spinFallbackWheel(activeRoomCode, guestToken),
     );
-  }, [activeRoomCode, guestToken, runAction]);
+  }, [activeRoomCode, guestToken, runRoomMutation]);
 
   const restartRoom = useCallback(async () => {
     if (!activeRoomCode) {
       setError('尚未加入任何房間。');
       return null;
     }
-    return runAction(() =>
+    return runRoomMutation(() =>
       repositoryRef.current.restartRoom(activeRoomCode, guestToken),
     );
-  }, [activeRoomCode, guestToken, runAction]);
+  }, [activeRoomCode, guestToken, runRoomMutation]);
 
   const clearError = useCallback(() => {
     setError(null);
@@ -326,6 +385,9 @@ export function useRoomSubscription(
     startVeto,
     submitVeto,
     advanceToVoting,
+    updateCandidateConfig,
+    switchToWheelMode,
+    startWheelSpin,
     submitCake531Shortlist,
     submitCake531FinalPick,
     submitStarVote,

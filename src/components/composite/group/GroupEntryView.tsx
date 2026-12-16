@@ -10,14 +10,17 @@ import {
   AppInput,
   AppText,
 } from '../../primitives';
+import { CandidateCountBar } from '../CandidateCountBar';
 
 export interface GroupEntryViewProps {
   origin: GeoPoint;
   travelMode: TravelMode;
+  candidateLimit: number;
   loading: boolean;
   errorMessage: string | null;
   isLiveFirebase: boolean;
   onChangeTravelMode: (mode: TravelMode) => void;
+  onChangeCandidateLimit: (count: number) => void;
   onOpenLocationModal: () => void;
   onCreateRoom: () => void;
   onJoinRoom: (roomCode: string) => void;
@@ -27,10 +30,12 @@ export interface GroupEntryViewProps {
 export function GroupEntryView({
   origin,
   travelMode,
+  candidateLimit,
   loading,
   errorMessage,
   isLiveFirebase,
   onChangeTravelMode,
+  onChangeCandidateLimit,
   onOpenLocationModal,
   onCreateRoom,
   onJoinRoom,
@@ -170,6 +175,12 @@ export function GroupEntryView({
               />
             </AppBox>
           </AppBox>
+
+          <CandidateCountBar
+            label="每輪候選："
+            value={candidateLimit}
+            onChange={onChangeCandidateLimit}
+          />
 
           <AppButton
             label="建立 4 碼匿名房間"
