@@ -96,6 +96,10 @@ describe('第一層篩選、軟放寬與減法上限引擎 (filterEngine)', () =
       const distB = haversineDistanceMeters(criteria.origin!, result.eligiblePool[i + 1]);
       expect(distA).toBeLessThanOrEqual(distB + 0.5);
     }
+
+    expect(filterAndRankRestaurants(YUNTECH_SHOWCASE_RESTAURANTS, criteria, 3).candidates).toHaveLength(3);
+    expect(filterAndRankRestaurants(YUNTECH_SHOWCASE_RESTAURANTS, criteria, 10).candidates).toHaveLength(10);
+    expect(filterAndRankRestaurants(YUNTECH_SHOWCASE_RESTAURANTS, criteria, 20).candidates).toHaveLength(20);
   });
 
   it('硬過濾嚴格遵守素食、減脂、不吃辣、預算與永久封印', () => {
@@ -177,6 +181,17 @@ describe('第二層單人決策引擎 (F5 二選一 / F7 輪盤 / F8 Top3 / F14 
     expect(state.winner).not.toBeNull();
     expect(seenMatches).toEqual([1, 2, 3, 4]);
     expect(state.completedMatches).toBe(4);
+  });
+
+  it('F5 二選一淘汰賽支援切換至 10 家候選並完成 9 場對決', () => {
+    let state = createTournament(YUNTECH_SHOWCASE_RESTAURANTS.slice(0, 10));
+    let guard = 0;
+    while (!state.winner && state.currentMatch && guard < 20) {
+      state = pickTournamentWinner(state, state.currentMatch.left.id);
+      guard += 1;
+    }
+    expect(state.winner).not.toBeNull();
+    expect(state.completedMatches).toBe(9);
   });
 
   it('F7 代罪羔羊輪盤與 F14 反悔重抽可避開原本菜系', () => {

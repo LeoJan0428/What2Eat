@@ -1,28 +1,45 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { buildGoogleMapsUrl } from '../../../api/osmProvider';
 import { spacing, useAppTheme } from '../../../theme';
 import { CAKE_531_SHORTLIST_COUNT, type RoomPublicState } from '../../../types/room.dto';
 import { openExternalUrl } from '../../../utils/openExternalUrl';
 import { AppBox, AppButton, AppCard, AppText } from '../../primitives';
+import { CandidateCountBar } from '../CandidateCountBar';
 
 export interface GroupCake531ViewProps {
   room: RoomPublicState;
   guestToken: string;
+  isHost: boolean;
   loading: boolean;
   onSubmitShortlist: (selectedIds: readonly string[]) => void;
   onSubmitFinalPick: (winnerId: string) => void;
+  onChangeCandidateLimit?: (count: number) => void;
+  onNextBatch?: () => void;
+  onSwitchToWheel?: () => void;
 }
 
 export function GroupCake531View({
   room,
   guestToken,
+  isHost,
   loading,
   onSubmitShortlist,
   onSubmitFinalPick,
+  onChangeCandidateLimit,
+  onNextBatch,
+  onSwitchToWheel,
 }: GroupCake531ViewProps): React.ReactElement {
   const theme = useAppTheme();
   const cake = room.cake531;
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+
+  const candidateIdsKey = useMemo(
+    () => room.candidates.map((c) => c.id).join(','),
+    [room.candidates],
+  );
+  useEffect(() => {
+    setSelectedIds([]);
+  }, [candidateIdsKey, cake?.phase]);
 
   const isPick3Phase = cake?.phase === 'pick_3';
   const isMyTurn = Boolean(
@@ -65,6 +82,36 @@ export function GroupCake531View({
 
   const travelUnit = room.travelMode === 'scooter' ? '騎車' : '步行';
 
+  const hostControls = isHost ? (
+    <AppBox gap={spacing.xs}>
+      {onChangeCandidateLimit ? (
+        <CandidateCountBar
+          label="每輪家數（>5 切換盲投）："
+          value={room.candidateLimit}
+          poolSize={room.eligiblePool.length}
+          disabled={loading}
+          onChange={onChangeCandidateLimit}
+        />
+      ) : null}
+      {onNextBatch && room.eligiblePool.length > 5 ? (
+        <AppButton
+          label={`換一批 5 家（附近共 ${room.eligiblePool.length} 家）`}
+          variant="outline"
+          disabled={loading}
+          onPress={onNextBatch}
+        />
+      ) : null}
+      {onSwitchToWheel ? (
+        <AppButton
+          label="懶得選？主揪改用命運輪盤"
+          variant="secondary"
+          disabled={loading}
+          onPress={onSwitchToWheel}
+        />
+      ) : null}
+    </AppBox>
+  ) : null;
+
   if (!isMyTurn) {
     return (
       <AppBox gap={spacing.md}>
@@ -92,6 +139,7 @@ export function GroupCake531View({
             </AppText>
           </AppBox>
         </AppCard>
+        {hostControls}
       </AppBox>
     );
   }
@@ -239,6 +287,7 @@ export function GroupCake531View({
           }
         }}
       />
+      {hostControls}
     </AppBox>
   );
 }

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { buildGoogleMapsUrl } from '../../../api/osmProvider';
 import { spacing, useAppTheme } from '../../../theme';
 import {
@@ -8,6 +8,7 @@ import {
 } from '../../../types/room.dto';
 import { openExternalUrl } from '../../../utils/openExternalUrl';
 import { AppBox, AppButton, AppCard, AppText } from '../../primitives';
+import { CandidateCountBar } from '../CandidateCountBar';
 
 export interface GroupStarVoteViewProps {
   room: RoomPublicState;
@@ -17,6 +18,9 @@ export interface GroupStarVoteViewProps {
   reconnectingMessage: string | null;
   onSubmitStarVote: (vote: ParticipantStarVote) => void;
   onSettleRoom: () => void;
+  onChangeCandidateLimit?: (count: number) => void;
+  onNextBatch?: () => void;
+  onSwitchToWheel?: () => void;
 }
 
 export function GroupStarVoteView({
@@ -27,11 +31,21 @@ export function GroupStarVoteView({
   reconnectingMessage,
   onSubmitStarVote,
   onSettleRoom,
+  onChangeCandidateLimit,
+  onNextBatch,
+  onSwitchToWheel,
 }: GroupStarVoteViewProps): React.ReactElement {
   const theme = useAppTheme();
   const [allocations, setAllocations] = useState<Record<string, number>>({});
 
-  const candidates = useMemo(() => room.candidates.slice(0, 5), [room.candidates]);
+  const candidates = room.candidates;
+  const candidateIdsKey = useMemo(
+    () => candidates.map((c) => c.id).join(','),
+    [candidates],
+  );
+  useEffect(() => {
+    setAllocations({});
+  }, [candidateIdsKey]);
   const allocated = useMemo(
     () => Object.values(allocations).reduce((sum, v) => sum + v, 0),
     [allocations],
@@ -123,12 +137,34 @@ export function GroupStarVoteView({
 
       <AppBox row justify="space-between" align="center">
         <AppText variant="title" weight="bold">
-          候選餐廳
+          {`候選餐廳（${candidates.length} 家）`}
         </AppText>
         <AppText variant="label" tone="muted">
-          僅顯示你分配的星數
+          {room.eligiblePool.length > 0
+            ? `附近共 ${room.eligiblePool.length} 家・僅顯示你的星數`
+            : '僅顯示你分配的星數'}
         </AppText>
       </AppBox>
+
+      {isHost && onChangeCandidateLimit ? (
+        <AppBox gap={spacing.xs}>
+          <CandidateCountBar
+            label="主揪切換家數："
+            value={room.candidateLimit}
+            poolSize={room.eligiblePool.length}
+            disabled={loading}
+            onChange={onChangeCandidateLimit}
+          />
+          {onNextBatch && room.eligiblePool.length > candidates.length ? (
+            <AppButton
+              label={`換一批候選名單（共 ${room.eligiblePool.length} 家）`}
+              variant="outline"
+              disabled={loading}
+              onPress={onNextBatch}
+            />
+          ) : null}
+        </AppBox>
+      ) : null}
 
       <AppBox gap={spacing.sm}>
         {candidates.map((item) => {
@@ -222,13 +258,24 @@ export function GroupStarVoteView({
           onPress={() => onSubmitStarVote(allocations)}
         />
         {isHost ? (
-          <AppButton
-            label="主揪強制立即結算"
-            variant="outline"
-            fullWidth
-            disabled={loading}
-            onPress={onSettleRoom}
-          />
+          <AppBox gap={spacing.xs}>
+            <AppButton
+              label="主揪強制立即結算"
+              variant="outline"
+              fullWidth
+              disabled={loading}
+              onPress={onSettleRoom}
+            />
+            {onSwitchToWheel ? (
+              <AppButton
+                label="懶得投？主揪改用命運輪盤"
+                variant="secondary"
+                fullWidth
+                disabled={loading}
+                onPress={onSwitchToWheel}
+              />
+            ) : null}
+          </AppBox>
         ) : null}
       </AppBox>
     </AppBox>

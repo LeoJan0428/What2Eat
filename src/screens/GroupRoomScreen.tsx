@@ -21,6 +21,7 @@ import type { RootStackParamList } from '../navigation/types';
 import { useUserPrefsStore } from '../store';
 import { spacing } from '../theme';
 import type { GeoPoint } from '../types/restaurant.dto';
+import { DEFAULT_ROOM_CANDIDATE_LIMIT } from '../types/room.dto';
 
 export interface GroupRoomScreenProps {
   navigation: NativeStackNavigationProp<RootStackParamList, 'GroupRoom'>;
@@ -50,6 +51,9 @@ export function GroupRoomScreen({
     startVeto,
     submitVeto,
     advanceToVoting,
+    updateCandidateConfig,
+    switchToWheelMode,
+    startWheelSpin,
     submitCake531Shortlist,
     submitCake531FinalPick,
     submitStarVote,
@@ -63,6 +67,9 @@ export function GroupRoomScreen({
   const autoJoinedCodeRef = useRef<string | null>(null);
   const [locationModalOpen, setLocationModalOpen] = useState(false);
   const [preparingPool, setPreparingPool] = useState(false);
+  const [preferredCandidateLimit, setPreferredCandidateLimit] = useState<number>(
+    DEFAULT_ROOM_CANDIDATE_LIMIT,
+  );
 
   useEffect(() => {
     if (initialCode && autoJoinedCodeRef.current !== initialCode) {
@@ -88,8 +95,10 @@ export function GroupRoomScreen({
     }
     setPreparingPool(true);
     try {
+      const radiusMeters = snapshot.room.travelMode === 'scooter' ? 2500 : 1200;
       const fetched = await providerRef.current.fetchNearbyWithStatus(
         snapshot.room.origin,
+        radiusMeters,
       );
       const pool =
         fetched.restaurants.length > 0
@@ -128,12 +137,16 @@ export function GroupRoomScreen({
         <GroupEntryView
           origin={savedOrigin}
           travelMode={travelMode}
+          candidateLimit={preferredCandidateLimit}
           loading={loading}
           errorMessage={error}
           isLiveFirebase={isLiveFirebase}
           onChangeTravelMode={syncTravelMode}
+          onChangeCandidateLimit={setPreferredCandidateLimit}
           onOpenLocationModal={() => setLocationModalOpen(true)}
-          onCreateRoom={() => void createRoom(savedOrigin, travelMode)}
+          onCreateRoom={() =>
+            void createRoom(savedOrigin, travelMode, preferredCandidateLimit)
+          }
           onJoinRoom={(code) => void joinRoom(code)}
           onClearError={clearError}
         />
@@ -146,6 +159,9 @@ export function GroupRoomScreen({
           room={room}
           isHost={snapshot.isHost}
           loading={loading}
+          onChangeCandidateLimit={(count) =>
+            void updateCandidateConfig({ candidateLimit: count })
+          }
           onStartVeto={() => void startVeto()}
         />
       );
@@ -158,6 +174,9 @@ export function GroupRoomScreen({
           isHost={snapshot.isHost}
           myVetoSubmitted={snapshot.myVetoSubmitted}
           loading={loading}
+          onChangeCandidateLimit={(count) =>
+            void updateCandidateConfig({ candidateLimit: count })
+          }
           onSubmitVeto={(veto) => void submitVeto(veto)}
           onAdvanceToVoting={() => void handleAdvanceToVoting()}
         />
@@ -170,9 +189,15 @@ export function GroupRoomScreen({
           <GroupCake531View
             room={room}
             guestToken={guestToken}
+            isHost={snapshot.isHost}
             loading={loading}
             onSubmitShortlist={(ids) => void submitCake531Shortlist(ids)}
             onSubmitFinalPick={(id) => void submitCake531FinalPick(id)}
+            onChangeCandidateLimit={(count) =>
+              void updateCandidateConfig({ candidateLimit: count })
+            }
+            onNextBatch={() => void updateCandidateConfig({ nextBatch: true })}
+            onSwitchToWheel={() => void switchToWheelMode()}
           />
         );
       }
@@ -183,7 +208,12 @@ export function GroupRoomScreen({
             room={room}
             isHost={snapshot.isHost}
             loading={loading}
-            onSpinFallbackWheel={() => void spinFallbackWheel()}
+            onStartWheelSpin={() => void startWheelSpin()}
+            onFinalizeWheelSpin={() => void spinFallbackWheel()}
+            onChangeCandidateLimit={(count) =>
+              void updateCandidateConfig({ candidateLimit: count })
+            }
+            onNextBatch={() => void updateCandidateConfig({ nextBatch: true })}
           />
         );
       }
@@ -197,6 +227,11 @@ export function GroupRoomScreen({
           reconnectingMessage={error}
           onSubmitStarVote={(vote) => void submitStarVote(vote)}
           onSettleRoom={() => void settleRoom()}
+          onChangeCandidateLimit={(count) =>
+            void updateCandidateConfig({ candidateLimit: count })
+          }
+          onNextBatch={() => void updateCandidateConfig({ nextBatch: true })}
+          onSwitchToWheel={() => void switchToWheelMode()}
         />
       );
     }

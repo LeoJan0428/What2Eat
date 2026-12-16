@@ -12,8 +12,10 @@ import {
   type TournamentState,
 } from '../engine/decisionEngine';
 import {
+  clampCandidateCount,
   createDefaultFilterCriteria,
   filterAndRankRestaurants,
+  sliceWrappedCandidates,
 } from '../engine/filterEngine';
 import { YUNTECH_CENTER } from '../engine/geo';
 import type {
@@ -30,6 +32,7 @@ export interface UseDecisionEngineResult {
   dataSource: ProviderFetchResult['source'] | null;
   origin: GeoPoint;
   criteria: FilterCriteria;
+  candidateCount: number;
   candidates: RestaurantCardDTO[];
   eligiblePool: RestaurantCardDTO[];
   topThree: RestaurantCardDTO[];
@@ -44,6 +47,7 @@ export interface UseDecisionEngineResult {
     radiusMeters?: number,
   ) => Promise<void>;
   updateCriteria: (patch: Partial<FilterCriteria>) => void;
+  setCandidateCount: (count: number) => void;
   refreshTopThree: () => void;
   startTournament: () => void;
   chooseTournamentSide: (winnerId: string) => void;
@@ -51,23 +55,6 @@ export interface UseDecisionEngineResult {
   selectWheelWinner: (chosen: RestaurantCardDTO, blameMessage?: string) => void;
   triggerRegretReroll: () => void;
   selectDirectly: (restaurant: RestaurantCardDTO) => void;
-}
-
-function sliceWrappedWindow(
-  pool: readonly RestaurantCardDTO[],
-  offset: number,
-  count: number,
-): RestaurantCardDTO[] {
-  if (pool.length === 0) {
-    return [];
-  }
-  const actualCount = Math.min(count, pool.length);
-  const start = ((offset % pool.length) + pool.length) % pool.length;
-  const result: RestaurantCardDTO[] = [];
-  for (let i = 0; i < actualCount; i += 1) {
-    result.push(pool[(start + i) % pool.length]);
-  }
-  return result;
 }
 
 export function useDecisionEngine(
@@ -81,6 +68,7 @@ export function useDecisionEngine(
   const [criteria, setCriteria] = useState<FilterCriteria>(() =>
     createDefaultFilterCriteria(),
   );
+  const [candidateCount, setCandidateCountState] = useState<number>(5);
   const [rawRestaurants, setRawRestaurants] = useState<RestaurantCardDTO[]>([]);
   const [status, setStatus] = useState<EngineUiStatus>('idle');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -96,24 +84,25 @@ export function useDecisionEngine(
 
   const filterResult = useMemo(
     () =>
-      filterAndRankRestaurants(rawRestaurants, {
-        ...criteria,
-        origin,
-      }),
-    [rawRestaurants, criteria, origin],
+      filterAndRankRestaurants(
+        rawRestaurants,
+        {
+          ...criteria,
+          origin,
+        },
+        candidateCount,
+      ),
+    [rawRestaurants, criteria, origin, candidateCount],
   );
 
   const eligiblePool = filterResult.eligiblePool;
 
   const topThree = useMemo(
-    () => sliceWrappedWindow(eligiblePool, batchOffset, 3),
-    [eligiblePool, batchOffset],
+    () => sliceWrappedCandidates(eligiblePool, batchOffset, candidateCount),
+    [eligiblePool, batchOffset, candidateCount],
   );
 
-  const candidates = useMemo(
-    () => sliceWrappedWindow(eligiblePool, batchOffset, 5),
-    [eligiblePool, batchOffset],
-  );
+  const candidates = topThree;
 
   const loadRestaurantsForOrigin = useCallback(
     async (nextOrigin: GeoPoint, radiusMeters: number = 1200) => {
@@ -163,15 +152,23 @@ export function useDecisionEngine(
         return next;
       });
       setBatchOffset(0);
+      setTournament(null);
     },
     [origin, rawRestaurants],
   );
 
+  const setCandidateCount = useCallback((count: number) => {
+    setCandidateCountState(clampCandidateCount(count));
+    setBatchOffset(0);
+    setTournament(null);
+  }, []);
+
   const refreshTopThree = useCallback(() => {
     setBatchOffset((prev) =>
-      eligiblePool.length > 0 ? (prev + 3) % eligiblePool.length : 0,
+      eligiblePool.length > 0 ? (prev + candidateCount) % eligiblePool.length : 0,
     );
-  }, [eligiblePool.length]);
+    setTournament(null);
+  }, [candidateCount, eligiblePool.length]);
 
   const startTournament = useCallback(() => {
     setTournament(createTournament(candidates));
@@ -255,6 +252,7 @@ export function useDecisionEngine(
     dataSource,
     origin,
     criteria,
+    candidateCount,
     candidates,
     eligiblePool,
     topThree,
@@ -266,6 +264,7 @@ export function useDecisionEngine(
     rerollCount,
     loadRestaurantsForOrigin,
     updateCriteria,
+    setCandidateCount,
     refreshTopThree,
     startTournament,
     chooseTournamentSide,

@@ -4,6 +4,7 @@ import { Platform, Share } from 'react-native';
 import { spacing, useAppTheme } from '../../../theme';
 import type { RoomPublicState } from '../../../types/room.dto';
 import { AppBox, AppButton, AppCard, AppText } from '../../primitives';
+import { CandidateCountBar } from '../CandidateCountBar';
 
 export function buildRoomShareUrl(roomCode: string): string {
   if (Platform.OS === 'web') {
@@ -21,6 +22,7 @@ export interface GroupLobbyViewProps {
   room: RoomPublicState;
   isHost: boolean;
   loading: boolean;
+  onChangeCandidateLimit?: (count: number) => void;
   onStartVeto: () => void;
 }
 
@@ -28,6 +30,7 @@ export function GroupLobbyView({
   room,
   isHost,
   loading,
+  onChangeCandidateLimit,
   onStartVeto,
 }: GroupLobbyViewProps): React.ReactElement {
   const theme = useAppTheme();
@@ -169,8 +172,16 @@ export function GroupLobbyView({
           </AppBox>
 
           <AppText variant="caption" tone="muted">
-            2 人自動走 5-3-1、3 人以上走 5 顆星盲投
+            {`2 人（5 家）走 5-3-1、其餘走匿名盲投；目前設定每輪候選 ${room.candidateLimit} 家`}
           </AppText>
+          {isHost && onChangeCandidateLimit ? (
+            <CandidateCountBar
+              label="主揪切換家數："
+              value={room.candidateLimit}
+              disabled={loading}
+              onChange={onChangeCandidateLimit}
+            />
+          ) : null}
         </AppBox>
       </AppCard>
 

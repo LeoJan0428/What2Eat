@@ -80,8 +80,34 @@ describe('F12 群體地雷交集與模式分流', () => {
     expect(selectGroupGameMode(2, 5)).toBe('cake_531');
     expect(selectGroupGameMode(2, 3)).toBe('cake_531');
     expect(selectGroupGameMode(2, 2)).toBe('star_budget');
+    expect(selectGroupGameMode(2, 10)).toBe('star_budget');
     expect(selectGroupGameMode(3, 5)).toBe('star_budget');
     expect(selectGroupGameMode(4, 0)).toBe('wheel_fallback');
+  });
+
+  it('地雷篩選支持自訂 10/20 家上限並完整保留 20 家 eligiblePool', () => {
+    const base = createDefaultFilterCriteria();
+    const tenResult = evaluateGroupVetoPool(
+      YUNTECH_SHOWCASE_RESTAURANTS,
+      base,
+      [createEmptyVetoPayload(), createEmptyVetoPayload()],
+      2,
+      10,
+    );
+    expect(tenResult.candidates).toHaveLength(10);
+    expect(tenResult.eligiblePool).toHaveLength(20);
+    expect(tenResult.gameMode).toBe('star_budget');
+
+    const twentyResult = evaluateGroupVetoPool(
+      YUNTECH_SHOWCASE_RESTAURANTS,
+      base,
+      [createEmptyVetoPayload(), createEmptyVetoPayload(), createEmptyVetoPayload()],
+      3,
+      20,
+    );
+    expect(twentyResult.candidates).toHaveLength(20);
+    expect(twentyResult.eligiblePool).toHaveLength(20);
+    expect(twentyResult.gameMode).toBe('star_budget');
   });
 
   it('地雷篩選正常保留 3~5 家並分流至對應多人遊戲模式', () => {

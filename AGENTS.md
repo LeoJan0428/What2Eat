@@ -8,7 +8,7 @@
 - **跨端封裝防呆 (Primitive Wrapper SSOT)**：全專案嚴禁裸寫原生組件（裸 Text/裸 View/裸 TouchableOpacity），一律調用 `src/components/primitives/`（AppScreen, AppText, AppButton, AppCard），自動吸收雙端安全區、軟鍵盤、字體裁切、陰影與 44px 觸控熱區差異。
 - **跨平台基準與安全區域 (Cross-Platform Viewport SSOT)**：UI 設計基準唯一錨定 iPhone 16 (393x852 pt) 搭配 Auto Layout (Fill container)；前端一律採用 SafeArea 隔離動態島與返回橫條，嚴禁硬編碼固定寬度像素。
 - **包容性返回防呆 (Inclusive Navigation)**：所有彈窗、抽屜與子視圖 MUST 提供顯式關閉或返回按鈕（`✕` 或 `<`），嚴防 iOS 卡死；Android 端 MUST 透過 `BackHandler` 監聽原生返回手勢。
-- **決策減法與抗過載 (Anti-Choice-Overload)**：核心推薦邏輯嚴禁無限制條目瀑布流；單次推薦或投票選項嚴格鎖定於 3~5 家餐廳，堅決貫徹減法選擇架構。
+- **決策減法與抗過載 (Anti-Choice-Overload)**：預設維持 3~5 家減法候選以防選擇過載；單人與多人模式支援在最近 20 家池內切換顯示／候選家數（3/5/10/20）與換批（2 人 5-3-1 維持 5→3→1 規則），嚴禁無篩選條件的無上限瀑布流。
 - **無狀態匿名盲選 (Anonymous Consensus)**：群體決策模組必須採用去中心化匿名投票機制，禁止在結果揭露前洩漏任一參與者投票細節以防社交避責破功。
 - **資料隔離與地理快取**：餐廳資料源（Google Places / 本地種子）必須具備本地隔離儲存與經緯度快取，嚴禁於即時請求中無限制輪詢外部收費 API。
 - **架構正交分層**：業務決策引擎（決策輪盤、共識演算法、推薦啟發式）必須收斂於 `src/engine/`（嚴禁 import `react` / `react-native` / `expo`），與展示層完全解耦。

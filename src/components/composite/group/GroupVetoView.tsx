@@ -3,12 +3,14 @@ import { spacing } from '../../../theme';
 import type { DietaryTag, FoodCategory } from '../../../types/restaurant.dto';
 import type { ParticipantVetoPayload, RoomPublicState } from '../../../types/room.dto';
 import { AppBox, AppButton, AppCard, AppChip, AppText } from '../../primitives';
+import { CandidateCountBar } from '../CandidateCountBar';
 
 export interface GroupVetoViewProps {
   room: RoomPublicState;
   isHost: boolean;
   myVetoSubmitted: boolean;
   loading: boolean;
+  onChangeCandidateLimit?: (count: number) => void;
   onSubmitVeto: (veto: ParticipantVetoPayload) => void;
   onAdvanceToVoting: () => void;
 }
@@ -38,6 +40,7 @@ export function GroupVetoView({
   isHost,
   myVetoSubmitted,
   loading,
+  onChangeCandidateLimit,
   onSubmitVeto,
   onAdvanceToVoting,
 }: GroupVetoViewProps): React.ReactElement {
@@ -116,10 +119,19 @@ export function GroupVetoView({
         borderWidth={1}
         radius={12}
         padding={spacing.sm}
+        gap={spacing.xs}
       >
         <AppText variant="caption" weight="medium">
-          以下勾選完全匿名，系統只過濾餐廳，不會公開是誰不吃什麼。
+          {`以下勾選完全匿名，系統只過濾餐廳，不會公開是誰不吃什麼。（每輪候選 ${room.candidateLimit} 家）`}
         </AppText>
+        {isHost && onChangeCandidateLimit ? (
+          <CandidateCountBar
+            label="主揪調整家數："
+            value={room.candidateLimit}
+            disabled={loading}
+            onChange={onChangeCandidateLimit}
+          />
+        ) : null}
       </AppBox>
 
       <AppCard retro>

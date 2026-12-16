@@ -1,7 +1,5 @@
 import {
-  collection,
   deleteDoc,
-  doc,
   getDoc,
   getDocs,
   onSnapshot,
@@ -13,138 +11,51 @@ import {
 import {
   applyCake531FinalPick,
   applyCake531Shortlist,
+  clampCandidateCount,
   createCake531State,
   createDefaultFilterCriteria,
+  createRoomWheelSpin,
   evaluateGroupVetoPool,
-  generateRoomCode,
-  isRoomExpired,
   isValidRoomCode,
   normalizeRoomCode,
-  resolveGroupWheelFallback,
+  resolveRoomSpinResult,
   tallyStarBudgetVotes,
   validateStarVote,
 } from '../engine';
-import type {
-  FilterCriteria,
-  GeoPoint,
-  GroupGameMode,
-  RestaurantCardDTO,
-  RoomStatus,
-  TravelMode,
-} from '../types/restaurant.dto';
+import type { FilterCriteria, RestaurantCardDTO } from '../types/restaurant.dto';
 import {
   ROOM_MAX_PARTICIPANTS,
   ROOM_TTL_MS,
   type Cake531State,
   type CreateRoomInput,
-  type GroupDecisionResult,
   type ParticipantStarVote,
   type ParticipantVetoPayload,
   type RoomBallotPrivate,
-  type RoomFallbackReason,
   type RoomParticipantPublic,
   type RoomPublicState,
 } from '../types/room.dto';
+import {
+  allocateFirestoreRoomCode,
+  ballotDocRef,
+  ballotsCollectionRef,
+  buildPublicState,
+  commitFirestoreCandidateConfig,
+  fetchFirestoreParticipants,
+  fetchFirestoreRoomDoc,
+  fetchFirestoreSnapshotState,
+  participantDocRef,
+  participantsCollectionRef,
+  roomDocRef,
+  stripUndefinedDeep,
+  type FirestoreRoomDoc,
+} from './firestoreRoomHelpers';
 import type { RoomRepository, RoomSubscribeCallback } from './roomRepository';
-
-interface FirestoreRoomDoc {
-  roomCode: string;
-  status: RoomStatus;
-  hostToken: string;
-  createdAt: number;
-  expiresAt: number;
-  maxParticipants: number;
-  origin: GeoPoint;
-  travelMode: TravelMode;
-  gameMode: GroupGameMode | null;
-  candidates: RestaurantCardDTO[];
-  cake531: Cake531State | null;
-  fallbackReason: RoomFallbackReason | null;
-  result: GroupDecisionResult | null;
-}
-
-function stripUndefinedDeep<T>(value: T): T {
-  if (Array.isArray(value)) {
-    return value.map((item) => stripUndefinedDeep(item)) as unknown as T;
-  }
-  if (value !== null && typeof value === 'object') {
-    const out: Record<string, unknown> = {};
-    for (const [key, val] of Object.entries(value as Record<string, unknown>)) {
-      if (val !== undefined) {
-        out[key] = stripUndefinedDeep(val);
-      }
-    }
-    return out as T;
-  }
-  return value;
-}
-
-function buildPublicState(
-  roomDoc: FirestoreRoomDoc,
-  participants: readonly RoomParticipantPublic[],
-): RoomPublicState {
-  const sorted = [...participants].sort((a, b) => a.seatNumber - b.seatNumber);
-  return {
-    ...roomDoc,
-    participants: sorted,
-    totalCount: sorted.length,
-    vetoSubmittedCount: sorted.filter((p) => p.hasSubmittedVeto).length,
-    votedCount: sorted.filter((p) => p.hasSubmittedVote).length,
-  };
-}
 
 export class FirestoreRoomRepository implements RoomRepository {
   private readonly db: Firestore;
 
   constructor(db: Firestore) {
     this.db = db;
-  }
-
-  private roomRef(roomCode: string) {
-    return doc(this.db, 'rooms', roomCode);
-  }
-
-  private participantsCol(roomCode: string) {
-    return collection(this.db, 'rooms', roomCode, 'participants');
-  }
-
-  private participantRef(roomCode: string, guestToken: string) {
-    return doc(this.db, 'rooms', roomCode, 'participants', guestToken);
-  }
-
-  private ballotsCol(roomCode: string) {
-    return collection(this.db, 'rooms', roomCode, 'ballots');
-  }
-
-  private ballotRef(roomCode: string, guestToken: string) {
-    return doc(this.db, 'rooms', roomCode, 'ballots', guestToken);
-  }
-
-  private async fetchRoomDoc(rawCode: string): Promise<FirestoreRoomDoc> {
-    const code = normalizeRoomCode(rawCode);
-    if (!isValidRoomCode(code)) {
-      throw new Error('房號格式須為 4 碼英數大寫。');
-    }
-    const snap = await getDoc(this.roomRef(code));
-    if (!snap.exists()) {
-      throw new Error(`找不到房間 ${code}，請確認房號是否正確。`);
-    }
-    const data = snap.data() as FirestoreRoomDoc;
-    if (isRoomExpired(data.expiresAt, Date.now())) {
-      throw new Error(`房間 ${code} 已超過 24 小時效期並自動銷毀。`);
-    }
-    return data;
-  }
-
-  private async fetchParticipants(roomCode: string): Promise<RoomParticipantPublic[]> {
-    const snap = await getDocs(this.participantsCol(roomCode));
-    return snap.docs.map((d) => d.data() as RoomParticipantPublic);
-  }
-
-  private async fetchSnapshotState(rawCode: string): Promise<RoomPublicState> {
-    const roomDoc = await this.fetchRoomDoc(rawCode);
-    const participants = await this.fetchParticipants(roomDoc.roomCode);
-    return buildPublicState(roomDoc, participants);
   }
 
   private requireHost(roomDoc: FirestoreRoomDoc, hostToken: string): void {
@@ -160,20 +71,9 @@ export class FirestoreRoomRepository implements RoomRepository {
     return roomDoc.cake531;
   }
 
-  private async allocateUniqueRoomCode(): Promise<string> {
-    for (let attempt = 0; attempt < 15; attempt += 1) {
-      const candidate = generateRoomCode();
-      const existing = await getDoc(this.roomRef(candidate));
-      if (!existing.exists()) {
-        return candidate;
-      }
-    }
-    throw new Error('無法產生不重複房號，請稍後再試。');
-  }
-
   public async createRoom(input: CreateRoomInput): Promise<RoomPublicState> {
     const now = Date.now();
-    const roomCode = await this.allocateUniqueRoomCode();
+    const roomCode = await allocateFirestoreRoomCode(this.db);
     const roomDoc: FirestoreRoomDoc = {
       roomCode,
       status: 'lobby',
@@ -185,8 +85,12 @@ export class FirestoreRoomRepository implements RoomRepository {
       travelMode: input.travelMode,
       gameMode: null,
       candidates: [],
+      eligiblePool: [],
+      candidateLimit: clampCandidateCount(input.candidateLimit),
+      batchOffset: 0,
       cake531: null,
       fallbackReason: null,
+      wheelSpin: null,
       result: null,
     };
     const hostParticipant: RoomParticipantPublic = {
@@ -199,16 +103,19 @@ export class FirestoreRoomRepository implements RoomRepository {
     };
 
     const batch = writeBatch(this.db);
-    batch.set(this.roomRef(roomCode), stripUndefinedDeep(roomDoc));
-    batch.set(this.participantRef(roomCode, input.hostToken), stripUndefinedDeep(hostParticipant));
+    batch.set(roomDocRef(this.db, roomCode), stripUndefinedDeep(roomDoc));
+    batch.set(
+      participantDocRef(this.db, roomCode, input.hostToken),
+      stripUndefinedDeep(hostParticipant),
+    );
     await batch.commit();
 
     return buildPublicState(roomDoc, [hostParticipant]);
   }
 
   public async joinRoom(roomCode: string, guestToken: string): Promise<RoomPublicState> {
-    const roomDoc = await this.fetchRoomDoc(roomCode);
-    const participants = await this.fetchParticipants(roomDoc.roomCode);
+    const roomDoc = await fetchFirestoreRoomDoc(this.db, roomCode);
+    const participants = await fetchFirestoreParticipants(this.db, roomDoc.roomCode);
     if (participants.some((p) => p.guestToken === guestToken)) {
       return buildPublicState(roomDoc, participants);
     }
@@ -229,7 +136,10 @@ export class FirestoreRoomRepository implements RoomRepository {
       hasSubmittedVote: false,
     };
 
-    await setDoc(this.participantRef(roomDoc.roomCode, guestToken), stripUndefinedDeep(participant));
+    await setDoc(
+      participantDocRef(this.db, roomDoc.roomCode, guestToken),
+      stripUndefinedDeep(participant),
+    );
     return buildPublicState(roomDoc, [...participants, participant]);
   }
 
@@ -239,19 +149,19 @@ export class FirestoreRoomRepository implements RoomRepository {
       return;
     }
     await Promise.all([
-      deleteDoc(this.participantRef(code, guestToken)),
-      deleteDoc(this.ballotRef(code, guestToken)),
+      deleteDoc(participantDocRef(this.db, code, guestToken)),
+      deleteDoc(ballotDocRef(this.db, code, guestToken)),
     ]);
   }
 
   public async startVetoPhase(roomCode: string, hostToken: string): Promise<RoomPublicState> {
-    const roomDoc = await this.fetchRoomDoc(roomCode);
+    const roomDoc = await fetchFirestoreRoomDoc(this.db, roomCode);
     this.requireHost(roomDoc, hostToken);
     if (roomDoc.status !== 'lobby') {
       throw new Error('只有大廳狀態可以進入地雷否決階段。');
     }
-    await updateDoc(this.roomRef(roomDoc.roomCode), { status: 'veto' });
-    return this.fetchSnapshotState(roomDoc.roomCode);
+    await updateDoc(roomDocRef(this.db, roomDoc.roomCode), { status: 'veto' });
+    return fetchFirestoreSnapshotState(this.db, roomDoc.roomCode);
   }
 
   public async submitVeto(
@@ -259,17 +169,17 @@ export class FirestoreRoomRepository implements RoomRepository {
     guestToken: string,
     veto: ParticipantVetoPayload,
   ): Promise<RoomPublicState> {
-    const roomDoc = await this.fetchRoomDoc(roomCode);
+    const roomDoc = await fetchFirestoreRoomDoc(this.db, roomCode);
     if (roomDoc.status !== 'veto') {
       throw new Error('目前不在地雷否決階段。');
     }
 
-    const pSnap = await getDoc(this.participantRef(roomDoc.roomCode, guestToken));
+    const pSnap = await getDoc(participantDocRef(this.db, roomDoc.roomCode, guestToken));
     if (!pSnap.exists()) {
       throw new Error('你尚未加入此房間。');
     }
 
-    const ballotSnap = await getDoc(this.ballotRef(roomDoc.roomCode, guestToken));
+    const ballotSnap = await getDoc(ballotDocRef(this.db, roomDoc.roomCode, guestToken));
     const prevStarVotes = ballotSnap.exists()
       ? ((ballotSnap.data() as RoomBallotPrivate).starVotes ?? null)
       : null;
@@ -282,11 +192,16 @@ export class FirestoreRoomRepository implements RoomRepository {
     };
 
     const batch = writeBatch(this.db);
-    batch.set(this.ballotRef(roomDoc.roomCode, guestToken), stripUndefinedDeep(nextBallot));
-    batch.update(this.participantRef(roomDoc.roomCode, guestToken), { hasSubmittedVeto: true });
+    batch.set(
+      ballotDocRef(this.db, roomDoc.roomCode, guestToken),
+      stripUndefinedDeep(nextBallot),
+    );
+    batch.update(participantDocRef(this.db, roomDoc.roomCode, guestToken), {
+      hasSubmittedVeto: true,
+    });
     await batch.commit();
 
-    return this.fetchSnapshotState(roomDoc.roomCode);
+    return fetchFirestoreSnapshotState(this.db, roomDoc.roomCode);
   }
 
   public async advanceToVoting(
@@ -295,15 +210,15 @@ export class FirestoreRoomRepository implements RoomRepository {
     restaurants: readonly RestaurantCardDTO[],
     baseCriteria?: FilterCriteria,
   ): Promise<RoomPublicState> {
-    const roomDoc = await this.fetchRoomDoc(roomCode);
+    const roomDoc = await fetchFirestoreRoomDoc(this.db, roomCode);
     this.requireHost(roomDoc, hostToken);
     if (roomDoc.status !== 'veto') {
       throw new Error('目前不在地雷否決階段，無法進入投票。');
     }
 
     const [participants, ballotsSnap] = await Promise.all([
-      this.fetchParticipants(roomDoc.roomCode),
-      getDocs(this.ballotsCol(roomDoc.roomCode)),
+      fetchFirestoreParticipants(this.db, roomDoc.roomCode),
+      getDocs(ballotsCollectionRef(this.db, roomDoc.roomCode)),
     ]);
     const sorted = [...participants].sort((a, b) => a.seatNumber - b.seatNumber);
     const vetoes: ParticipantVetoPayload[] = [];
@@ -319,7 +234,13 @@ export class FirestoreRoomRepository implements RoomRepository {
       origin: roomDoc.origin,
       travelMode: roomDoc.travelMode,
     };
-    const evaluation = evaluateGroupVetoPool(restaurants, criteria, vetoes, sorted.length);
+    const evaluation = evaluateGroupVetoPool(
+      restaurants,
+      criteria,
+      vetoes,
+      sorted.length,
+      clampCandidateCount(roomDoc.candidateLimit),
+    );
     const cake531 =
       evaluation.gameMode === 'cake_531' && sorted.length >= 2
         ? createCake531State(evaluation.candidates, sorted[0].guestToken, sorted[1].guestToken)
@@ -327,24 +248,27 @@ export class FirestoreRoomRepository implements RoomRepository {
 
     const batch = writeBatch(this.db);
     batch.update(
-      this.roomRef(roomDoc.roomCode),
+      roomDocRef(this.db, roomDoc.roomCode),
       stripUndefinedDeep({
         status: 'voting',
         gameMode: evaluation.gameMode,
         candidates: evaluation.candidates,
+        eligiblePool: evaluation.eligiblePool,
+        batchOffset: 0,
         cake531,
         fallbackReason: evaluation.fallbackReason,
+        wheelSpin: null,
         result: null,
       }),
     );
     for (const participant of sorted) {
-      batch.update(this.participantRef(roomDoc.roomCode, participant.guestToken), {
+      batch.update(participantDocRef(this.db, roomDoc.roomCode, participant.guestToken), {
         hasSubmittedVote: false,
       });
     }
     await batch.commit();
 
-    return this.fetchSnapshotState(roomDoc.roomCode);
+    return fetchFirestoreSnapshotState(this.db, roomDoc.roomCode);
   }
 
   public async submitCake531Shortlist(
@@ -352,16 +276,20 @@ export class FirestoreRoomRepository implements RoomRepository {
     guestToken: string,
     selectedIds: readonly string[],
   ): Promise<RoomPublicState> {
-    const roomDoc = await this.fetchRoomDoc(roomCode);
+    const roomDoc = await fetchFirestoreRoomDoc(this.db, roomCode);
     const cake = this.requireCake531State(roomDoc);
     const nextCake = applyCake531Shortlist(cake, guestToken, selectedIds);
 
     const batch = writeBatch(this.db);
-    batch.update(this.roomRef(roomDoc.roomCode), { cake531: stripUndefinedDeep(nextCake) });
-    batch.update(this.participantRef(roomDoc.roomCode, guestToken), { hasSubmittedVote: true });
+    batch.update(roomDocRef(this.db, roomDoc.roomCode), {
+      cake531: stripUndefinedDeep(nextCake),
+    });
+    batch.update(participantDocRef(this.db, roomDoc.roomCode, guestToken), {
+      hasSubmittedVote: true,
+    });
     await batch.commit();
 
-    return this.fetchSnapshotState(roomDoc.roomCode);
+    return fetchFirestoreSnapshotState(this.db, roomDoc.roomCode);
   }
 
   public async submitCake531FinalPick(
@@ -369,7 +297,7 @@ export class FirestoreRoomRepository implements RoomRepository {
     guestToken: string,
     winnerId: string,
   ): Promise<RoomPublicState> {
-    const roomDoc = await this.fetchRoomDoc(roomCode);
+    const roomDoc = await fetchFirestoreRoomDoc(this.db, roomCode);
     const cake = this.requireCake531State(roomDoc);
     const { nextState, result } = applyCake531FinalPick(
       cake,
@@ -381,13 +309,15 @@ export class FirestoreRoomRepository implements RoomRepository {
 
     const batch = writeBatch(this.db);
     batch.update(
-      this.roomRef(roomDoc.roomCode),
+      roomDocRef(this.db, roomDoc.roomCode),
       stripUndefinedDeep({ status: 'resolved', cake531: nextState, result }),
     );
-    batch.update(this.participantRef(roomDoc.roomCode, guestToken), { hasSubmittedVote: true });
+    batch.update(participantDocRef(this.db, roomDoc.roomCode, guestToken), {
+      hasSubmittedVote: true,
+    });
     await batch.commit();
 
-    return this.fetchSnapshotState(roomDoc.roomCode);
+    return fetchFirestoreSnapshotState(this.db, roomDoc.roomCode);
   }
 
   public async submitStarVote(
@@ -395,12 +325,12 @@ export class FirestoreRoomRepository implements RoomRepository {
     guestToken: string,
     vote: ParticipantStarVote,
   ): Promise<RoomPublicState> {
-    const roomDoc = await this.fetchRoomDoc(roomCode);
+    const roomDoc = await fetchFirestoreRoomDoc(this.db, roomCode);
     if (roomDoc.status !== 'voting' || roomDoc.gameMode !== 'star_budget') {
       throw new Error('目前不在 5 顆星盲投階段。');
     }
 
-    const pSnap = await getDoc(this.participantRef(roomDoc.roomCode, guestToken));
+    const pSnap = await getDoc(participantDocRef(this.db, roomDoc.roomCode, guestToken));
     if (!pSnap.exists()) {
       throw new Error('你尚未加入此房間。');
     }
@@ -410,7 +340,7 @@ export class FirestoreRoomRepository implements RoomRepository {
       throw new Error(check.error ?? '投票格式無效。');
     }
 
-    const ballotSnap = await getDoc(this.ballotRef(roomDoc.roomCode, guestToken));
+    const ballotSnap = await getDoc(ballotDocRef(this.db, roomDoc.roomCode, guestToken));
     const prevVeto = ballotSnap.exists()
       ? ((ballotSnap.data() as RoomBallotPrivate).veto ?? null)
       : null;
@@ -423,15 +353,20 @@ export class FirestoreRoomRepository implements RoomRepository {
     };
 
     const batch = writeBatch(this.db);
-    batch.set(this.ballotRef(roomDoc.roomCode, guestToken), stripUndefinedDeep(nextBallot));
-    batch.update(this.participantRef(roomDoc.roomCode, guestToken), { hasSubmittedVote: true });
+    batch.set(
+      ballotDocRef(this.db, roomDoc.roomCode, guestToken),
+      stripUndefinedDeep(nextBallot),
+    );
+    batch.update(participantDocRef(this.db, roomDoc.roomCode, guestToken), {
+      hasSubmittedVote: true,
+    });
     await batch.commit();
 
-    return this.fetchSnapshotState(roomDoc.roomCode);
+    return fetchFirestoreSnapshotState(this.db, roomDoc.roomCode);
   }
 
   public async settleRoom(roomCode: string, hostToken: string): Promise<RoomPublicState> {
-    const roomDoc = await this.fetchRoomDoc(roomCode);
+    const roomDoc = await fetchFirestoreRoomDoc(this.db, roomCode);
     this.requireHost(roomDoc, hostToken);
     if (roomDoc.status !== 'voting') {
       throw new Error('只有在投票階段才能進行結算。');
@@ -443,7 +378,7 @@ export class FirestoreRoomRepository implements RoomRepository {
       throw new Error('5-3-1 模式須由第二位夥伴拍板或改轉輪盤。');
     }
 
-    const ballotsSnap = await getDocs(this.ballotsCol(roomDoc.roomCode));
+    const ballotsSnap = await getDocs(ballotsCollectionRef(this.db, roomDoc.roomCode));
     const ballots: ParticipantStarVote[] = [];
     for (const d of ballotsSnap.docs) {
       const ballot = d.data() as RoomBallotPrivate;
@@ -461,27 +396,92 @@ export class FirestoreRoomRepository implements RoomRepository {
             gameMode: 'wheel_fallback',
             fallbackReason: tally.fallbackReason,
             candidates: tally.tiedCandidates,
+            wheelSpin: null,
             result: null,
           };
 
-    await updateDoc(this.roomRef(roomDoc.roomCode), stripUndefinedDeep(updatePayload));
-    return this.fetchSnapshotState(roomDoc.roomCode);
+    await updateDoc(roomDocRef(this.db, roomDoc.roomCode), stripUndefinedDeep(updatePayload));
+    return fetchFirestoreSnapshotState(this.db, roomDoc.roomCode);
+  }
+
+  public async updateCandidateConfig(
+    roomCode: string,
+    hostToken: string,
+    config: { candidateLimit?: number; nextBatch?: boolean },
+  ): Promise<RoomPublicState> {
+    const roomDoc = await fetchFirestoreRoomDoc(this.db, roomCode);
+    this.requireHost(roomDoc, hostToken);
+    if (roomDoc.status === 'resolved') {
+      throw new Error('本局已開獎，請重開一輪後再調整家數。');
+    }
+    if (roomDoc.status !== 'voting') {
+      const nextLimit =
+        config.candidateLimit !== undefined
+          ? clampCandidateCount(config.candidateLimit)
+          : clampCandidateCount(roomDoc.candidateLimit);
+      await updateDoc(roomDocRef(this.db, roomDoc.roomCode), { candidateLimit: nextLimit });
+      return fetchFirestoreSnapshotState(this.db, roomDoc.roomCode);
+    }
+    return commitFirestoreCandidateConfig(this.db, roomDoc, config);
+  }
+
+  public async switchToWheelMode(roomCode: string, hostToken: string): Promise<RoomPublicState> {
+    const roomDoc = await fetchFirestoreRoomDoc(this.db, roomCode);
+    this.requireHost(roomDoc, hostToken);
+    if (roomDoc.status !== 'voting' || roomDoc.candidates.length === 0) {
+      throw new Error('目前無法切換至群體輪盤模式。');
+    }
+    await updateDoc(
+      roomDocRef(this.db, roomDoc.roomCode),
+      stripUndefinedDeep({
+        gameMode: 'wheel_fallback',
+        fallbackReason: 'host_selected',
+        wheelSpin: null,
+        result: null,
+      }),
+    );
+    return fetchFirestoreSnapshotState(this.db, roomDoc.roomCode);
+  }
+
+  public async startWheelSpin(roomCode: string, hostToken: string): Promise<RoomPublicState> {
+    const roomDoc = await fetchFirestoreRoomDoc(this.db, roomCode);
+    this.requireHost(roomDoc, hostToken);
+    if (roomDoc.status !== 'voting' || roomDoc.candidates.length === 0) {
+      throw new Error('目前無法轉動群體輪盤。');
+    }
+    const now = Date.now();
+    if (roomDoc.wheelSpin && now - roomDoc.wheelSpin.startedAt < roomDoc.wheelSpin.durationMs + 5000) {
+      return fetchFirestoreSnapshotState(this.db, roomDoc.roomCode);
+    }
+    const wheelSpin = createRoomWheelSpin(roomDoc.candidates, Math.random, now);
+    if (!wheelSpin) {
+      throw new Error('無可用候選餐廳可轉動輪盤。');
+    }
+    await updateDoc(
+      roomDocRef(this.db, roomDoc.roomCode),
+      stripUndefinedDeep({
+        gameMode: 'wheel_fallback',
+        fallbackReason: roomDoc.fallbackReason ?? 'host_selected',
+        wheelSpin,
+      }),
+    );
+    return fetchFirestoreSnapshotState(this.db, roomDoc.roomCode);
   }
 
   public async spinFallbackWheel(roomCode: string, hostToken: string): Promise<RoomPublicState> {
-    const roomDoc = await this.fetchRoomDoc(roomCode);
+    const roomDoc = await fetchFirestoreRoomDoc(this.db, roomCode);
     this.requireHost(roomDoc, hostToken);
     if (roomDoc.status !== 'voting') {
       throw new Error('目前無法轉動群體輪盤。');
     }
 
-    const participants = await this.fetchParticipants(roomDoc.roomCode);
+    const participants = await fetchFirestoreParticipants(this.db, roomDoc.roomCode);
     const votedCount = participants.filter((p) => p.hasSubmittedVote).length;
     const reason = roomDoc.fallbackReason ?? 'zero_intersection';
-    const result = resolveGroupWheelFallback(
+    const result = resolveRoomSpinResult(
       roomDoc.candidates,
+      roomDoc.wheelSpin ?? null,
       reason,
-      undefined,
       votedCount,
       Math.random,
       Date.now(),
@@ -491,38 +491,42 @@ export class FirestoreRoomRepository implements RoomRepository {
     }
 
     await updateDoc(
-      this.roomRef(roomDoc.roomCode),
+      roomDocRef(this.db, roomDoc.roomCode),
       stripUndefinedDeep({
         status: 'resolved',
         gameMode: 'wheel_fallback',
         fallbackReason: reason,
+        wheelSpin: null,
         result,
       }),
     );
 
-    return this.fetchSnapshotState(roomDoc.roomCode);
+    return fetchFirestoreSnapshotState(this.db, roomDoc.roomCode);
   }
 
   public async restartRoom(roomCode: string, hostToken: string): Promise<RoomPublicState> {
-    const roomDoc = await this.fetchRoomDoc(roomCode);
+    const roomDoc = await fetchFirestoreRoomDoc(this.db, roomCode);
     this.requireHost(roomDoc, hostToken);
 
     const [participants, ballotsSnap] = await Promise.all([
-      this.fetchParticipants(roomDoc.roomCode),
-      getDocs(this.ballotsCol(roomDoc.roomCode)),
+      fetchFirestoreParticipants(this.db, roomDoc.roomCode),
+      getDocs(ballotsCollectionRef(this.db, roomDoc.roomCode)),
     ]);
 
     const batch = writeBatch(this.db);
-    batch.update(this.roomRef(roomDoc.roomCode), {
+    batch.update(roomDocRef(this.db, roomDoc.roomCode), {
       status: 'lobby',
       gameMode: null,
       candidates: [],
+      eligiblePool: [],
+      batchOffset: 0,
       cake531: null,
       fallbackReason: null,
+      wheelSpin: null,
       result: null,
     });
     for (const p of participants) {
-      batch.update(this.participantRef(roomDoc.roomCode, p.guestToken), {
+      batch.update(participantDocRef(this.db, roomDoc.roomCode, p.guestToken), {
         hasSubmittedVeto: false,
         hasSubmittedVote: false,
       });
@@ -532,7 +536,7 @@ export class FirestoreRoomRepository implements RoomRepository {
     }
     await batch.commit();
 
-    return this.fetchSnapshotState(roomDoc.roomCode);
+    return fetchFirestoreSnapshotState(this.db, roomDoc.roomCode);
   }
 
   public subscribeRoom(roomCode: string, onUpdate: RoomSubscribeCallback): () => void {
@@ -554,7 +558,7 @@ export class FirestoreRoomRepository implements RoomRepository {
     };
 
     const unsubRoom = onSnapshot(
-      this.roomRef(code),
+      roomDocRef(this.db, code),
       (snap) => {
         latestRoomDoc = snap.exists() ? (snap.data() as FirestoreRoomDoc) : null;
         emit();
@@ -563,7 +567,7 @@ export class FirestoreRoomRepository implements RoomRepository {
     );
 
     const unsubParticipants = onSnapshot(
-      this.participantsCol(code),
+      participantsCollectionRef(this.db, code),
       (snap) => {
         latestParticipants = snap.docs.map((d) => d.data() as RoomParticipantPublic);
         if (latestRoomDoc) {

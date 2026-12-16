@@ -249,4 +249,67 @@ describe('多人匿名房間 Repository 與隱私邊界測試 (InMemoryRoomRepos
       else process.env.EXPO_PUBLIC_WEB_ORIGIN = prevOrigin;
     }
   });
+
+  it('支援自訂房內家數、投票中切換家數與換一批、主揪切輪盤與同步開獎鎖定結果', async () => {
+    const repo = new InMemoryRoomRepository({ rngFn: () => 0.4 });
+    const room = await repo.createRoom({
+      hostToken: 'host-sync',
+      origin: YUNTECH_CENTER,
+      travelMode: 'walk',
+      candidateLimit: 10,
+    });
+    expect(room.candidateLimit).toBe(10);
+
+    await repo.joinRoom(room.roomCode, 'guest-a');
+    await repo.joinRoom(room.roomCode, 'guest-b');
+    await repo.startVetoPhase(room.roomCode, 'host-sync');
+
+    const voting = await repo.advanceToVoting(
+      room.roomCode,
+      'host-sync',
+      YUNTECH_SHOWCASE_RESTAURANTS,
+    );
+    expect(voting.candidates).toHaveLength(10);
+    expect(voting.eligiblePool).toHaveLength(20);
+    expect(voting.gameMode).toBe('star_budget');
+
+    await repo.submitStarVote(room.roomCode, 'host-sync', {
+      [voting.candidates[0].id]: 5,
+    });
+
+    // 切換家數為 3 家且應重置投票
+    const resized = await repo.updateCandidateConfig(room.roomCode, 'host-sync', {
+      candidateLimit: 3,
+    });
+    expect(resized.candidateLimit).toBe(3);
+    expect(resized.candidates).toHaveLength(3);
+    expect(resized.votedCount).toBe(0);
+
+    // 換一批應切出下一批 3 家
+    const rotated = await repo.updateCandidateConfig(room.roomCode, 'host-sync', {
+      nextBatch: true,
+    });
+    expect(rotated.batchOffset).toBe(3);
+    expect(rotated.candidates).toHaveLength(3);
+    expect(rotated.candidates[0].id).not.toBe(resized.candidates[0].id);
+
+    // 主揪直接切換至命運輪盤並發起同步旋轉
+    const wheelMode = await repo.switchToWheelMode(room.roomCode, 'host-sync');
+    expect(wheelMode.gameMode).toBe('wheel_fallback');
+    expect(wheelMode.fallbackReason).toBe('host_selected');
+    expect(wheelMode.wheelSpin).toBeNull();
+
+    const spinning = await repo.startWheelSpin(room.roomCode, 'host-sync');
+    expect(spinning.status).toBe('voting');
+    expect(spinning.wheelSpin).not.toBeNull();
+    const lockedWinnerId = spinning.wheelSpin!.winnerId;
+    const lockedBlame = spinning.wheelSpin!.blameMessage;
+
+    const resolved = await repo.spinFallbackWheel(room.roomCode, 'host-sync');
+    expect(resolved.status).toBe('resolved');
+    expect(resolved.wheelSpin).toBeNull();
+    expect(resolved.result?.winner.id).toBe(lockedWinnerId);
+    expect(resolved.result?.blameMessage).toBe(lockedBlame);
+    expect(resolved.result?.fallbackReason).toBe('host_selected');
+  });
 });
