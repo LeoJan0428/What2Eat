@@ -40,6 +40,7 @@ export function GroupEntryView({
   const [roomCodeInput, setRoomCodeInput] = useState('');
 
   if (errorMessage) {
+    const isLookupError = /找不到房間|24 小時|房號格式/.test(errorMessage);
     return (
       <AppBox gap={spacing.md}>
         <AppCard retro>
@@ -62,17 +63,19 @@ export function GroupEntryView({
               paddingV={4}
             >
               <AppText variant="label" weight="bold" tone="danger">
-                房號已失效
+                {isLookupError ? '房號已失效' : '連線異常'}
               </AppText>
             </AppBox>
             <AppText variant="h2" weight="bold" align="center">
-              這個房間找不到了
+              {isLookupError ? '這個房間找不到了' : '暫時無法連線至房間'}
             </AppText>
             <AppText variant="body" align="center">
               {errorMessage || '找不到房號或房間已超過 24 小時銷毀'}
             </AppText>
             <AppText variant="caption" tone="muted" align="center">
-              確認 4 碼房號後，再試一次。
+              {isLookupError
+                ? '確認 4 碼房號後，再試一次。'
+                : '請檢查網路連線或 Firebase Firestore 權限設定。'}
             </AppText>
           </AppBox>
 
