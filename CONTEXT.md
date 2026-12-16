@@ -1,7 +1,7 @@
 ---
 repo_path: "C:/Users/leoja/project/repos/What2Eat"
 project: "What2Eat"
-last_updated: "2026-12-14"
+last_updated: "2026-12-16"
 status: active
 type: context
 tech_stack: [React Native, Expo, TypeScript, Zustand, OSM Overpass, Firebase Firestore JS SDK, Figma UI3]
@@ -24,11 +24,10 @@ tech_stack: [React Native, Expo, TypeScript, Zustand, OSM Overpass, Firebase Fir
 3. **OSM 誠實標記**：OSM 來源 `rating`/`imageUrl` 為 `null`、`dietaryConfidence` 為 `estimated`，UI 須標示僅供參考並提供跳 Google Maps。
 
 ## 🟢 最近完成事項 (Recent Done - Last 3 Items)
+- [x] **M2 多人 Figma 定稿整理＋前端全流程接線** (`2026-12-16`)：於 Figma `Ready for Dev` 建立 `M2｜多人匿名房・定稿`（9 主畫面＋4 態 P0），實作 `GroupRoomScreen`、8 個多人視圖與 `/room/:code` 路由。
+- [x] **M2 多人引擎與 Firestore 同步基礎建設** (`2026-12-16`)：落地 `room.dto.ts`、`groupEngine.ts`（`F12/F23/F24/F7`）、`FirestoreRoomRepository`、`useRoomSubscription`、`firestore.rules` 與 Jest 測試。
 - [x] **完成 Ticket-004：對齊 Figma `87:2` 實作 MVP-1 全互動流程與回訪集星卡** (`2026-12-14`)：落地珊瑚橘主題、擴充積木、Zustand/AsyncStorage 持久化、5 大畫面、40 標籤篩選抽屜與邊界狀態。
-- [x] **完成 Ticket-002：全地區混合資料源、擴充篩選與決策引擎** (`2026-12-11`)：落地 OSM Overpass/Nominatim、`HybridRestaurantProvider`、28 家雲科精裝庫、`src/engine/` 與 `useDecisionEngine`。
-- [x] **完成 Ticket-001：初始化 Expo 專案與 4 大基礎積木** (`2026-12-11`)：落地 Expo SDK 58（含 Web）、4 大 Primitives、CI 守門升級並合併 PR #3。
 
 ## 🚀 即刻下一步行動 (Immediate Next Action)
-- [ ] **Expo Go / Web 互動實測**：執行 `npx expo start` 驗證首頁起點、快篩抽屜、淘汰賽、輪盤、開獎反悔與集星卡完整串接。
-- [ ] **設計組補齊 Figma 遺漏狀態 (Ticket-003)**：補齊地址搜尋框、GPS 拒絕引導、Loading/Empty/Error 狀態、封印確認彈窗並移至 `🚀 Ready for Dev`。
-- [ ] **進入 Milestone 2 (Ticket-005)**：確認 M1 互動後，串接 Firebase Firestore JS SDK 實作 4 碼跨手機多人匿名房間。
+- [ ] **設定 Firebase Spark 專案**：依 `.env.example` 填入 `EXPO_PUBLIC_FIREBASE_*` 並部署 `firestore.rules`。
+- [ ] **雙機實機互測 (Ticket-005/006 收尾)**：驗證 Expo Go 主揪建房＋手機瀏覽器 `/room/:code` 訪客投票 30 秒內開獎。

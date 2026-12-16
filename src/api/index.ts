@@ -6,3 +6,7 @@ export * from './yuntechShowcase';
 export * from './mockRestaurants';
 export * from './osmProvider';
 export * from './restaurantProvider';
+export * from './firebaseConfig';
+export * from './roomRepository';
+export * from './inMemoryRoomRepository';
+export * from './firestoreRoomRepository';

@@ -1,0 +1,67 @@
+rules_version = '2';
+
+// What2Eat M2 Firestore Security Rules (Spark Free Plan)
+// Deploy via: firebase deploy --only firestore:rules
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isValidRoomCode(code) {
+      return code.matches('^[A-Z0-9]{4}$');
+    }
+
+    function isWithinRoomTtl(data) {
+      return data.createdAt is int
+        && data.expiresAt is int
+        && data.expiresAt > data.createdAt
+        && (data.expiresAt - data.createdAt) <= 86400000;
+    }
+
+    match /rooms/{roomCode} {
+      // Public room snapshot: contains only room metadata, aggregated candidates, and final totals
+      allow get: if isValidRoomCode(roomCode);
+      allow list: if false;
+
+      allow create: if isValidRoomCode(roomCode)
+        && request.resource.data.roomCode == roomCode
+        && request.resource.data.status == 'lobby'
+        && request.resource.data.hostToken is string
+        && request.resource.data.hostToken.size() >= 8
+        && request.resource.data.maxParticipants is int
+        && request.resource.data.maxParticipants <= 12
+        && isWithinRoomTtl(request.resource.data);
+
+      allow update: if isValidRoomCode(roomCode)
+        && resource != null
+        && request.resource.data.roomCode == resource.data.roomCode
+        && request.resource.data.hostToken == resource.data.hostToken
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.expiresAt == resource.data.expiresAt
+        && request.resource.data.status in ['lobby', 'veto', 'voting', 'resolved'];
+
+      allow delete: if false;
+
+      // Public participant presence ONLY (no individual veto/vote payload stored here)
+      match /participants/{guestToken} {
+        allow get, list: if isValidRoomCode(roomCode);
+        allow create, update: if isValidRoomCode(roomCode)
+          && request.resource.data.guestToken == guestToken
+          && request.resource.data.seatNumber is int
+          && request.resource.data.seatNumber >= 1
+          && request.resource.data.seatNumber <= 12
+          && request.resource.data.hasSubmittedVeto is bool
+          && request.resource.data.hasSubmittedVote is bool;
+        allow delete: if isValidRoomCode(roomCode);
+      }
+
+      // Private veto/star-vote ballots (clients never subscribe via onSnapshot;
+      // Spark-plan host reads once during advanceToVoting / settleRoom aggregation.
+      // Production upgrade path: move aggregation to Cloud Functions and set allow read: if false.)
+      match /ballots/{guestToken} {
+        allow get, list: if isValidRoomCode(roomCode);
+        allow create, update: if isValidRoomCode(roomCode)
+          && request.resource.data.guestToken == guestToken
+          && request.resource.data.updatedAt is int;
+        allow delete: if isValidRoomCode(roomCode);
+      }
+    }
+  }
+}
