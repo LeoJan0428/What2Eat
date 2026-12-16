@@ -1,6 +1,7 @@
 import { NavigationContainer, type LinkingOptions } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import React from 'react';
+import { Platform } from 'react-native';
 import {
   DecisionScreen,
   FavoriteStampScreen,
@@ -13,8 +14,19 @@ import type { RootStackParamList } from './types';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
+function buildLinkingPrefixes(): string[] {
+  const prefixes = ['what2eat://', 'https://what2eat.vercel.app', 'https://what2eat.app'];
+  if (Platform.OS === 'web') {
+    const loc = (globalThis as { location?: { origin?: string } }).location;
+    if (loc?.origin && !prefixes.includes(loc.origin)) {
+      prefixes.unshift(loc.origin);
+    }
+  }
+  return prefixes;
+}
+
 const linking: LinkingOptions<RootStackParamList> = {
-  prefixes: ['what2eat://', 'https://what2eat.app'],
+  prefixes: buildLinkingPrefixes(),
   config: {
     screens: {
       Home: '',

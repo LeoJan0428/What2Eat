@@ -1,9 +1,21 @@
 import * as Clipboard from 'expo-clipboard';
 import React, { useState } from 'react';
-import { Share } from 'react-native';
+import { Platform, Share } from 'react-native';
 import { spacing, useAppTheme } from '../../../theme';
 import type { RoomPublicState } from '../../../types/room.dto';
 import { AppBox, AppButton, AppCard, AppText } from '../../primitives';
+
+export function buildRoomShareUrl(roomCode: string): string {
+  if (Platform.OS === 'web') {
+    const loc = (globalThis as { location?: { origin?: string } }).location;
+    if (loc?.origin) {
+      return `${loc.origin.replace(/\/+$/, '')}/room/${roomCode}`;
+    }
+  }
+  const configured = (process.env.EXPO_PUBLIC_WEB_ORIGIN ?? '').trim();
+  const baseOrigin = (configured || 'https://what2eat.vercel.app').replace(/\/+$/, '');
+  return `${baseOrigin}/room/${roomCode}`;
+}
 
 export interface GroupLobbyViewProps {
   room: RoomPublicState;
@@ -21,7 +33,7 @@ export function GroupLobbyView({
   const theme = useAppTheme();
   const [feedback, setFeedback] = useState<string | null>(null);
 
-  const shareUrl = `https://what2eat.app/room/${room.roomCode}`;
+  const shareUrl = buildRoomShareUrl(room.roomCode);
 
   const handleShareLink = async () => {
     const message = `一起來決定今天吃什麼！房號：${room.roomCode}\n免裝 App 直接開瀏覽器投票：${shareUrl}`;

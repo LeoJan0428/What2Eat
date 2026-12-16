@@ -1,5 +1,7 @@
+import { getFirebaseConfig, isFirebaseConfigured } from '../src/api/firebaseConfig';
 import { InMemoryRoomRepository } from '../src/api/inMemoryRoomRepository';
 import { YUNTECH_SHOWCASE_RESTAURANTS } from '../src/api/yuntechShowcase';
+import { buildRoomShareUrl } from '../src/components/composite/group/GroupLobbyView';
 import { createEmptyVetoPayload, YUNTECH_CENTER } from '../src/engine';
 import {
   ROOM_TTL_MS,
@@ -213,5 +215,38 @@ describe('多人匿名房間 Repository 與隱私邊界測試 (InMemoryRoomRepos
     const zeroResolved = await repo.spinFallbackWheel(room.roomCode, 'host-tie');
     expect(zeroResolved.status).toBe('resolved');
     expect(zeroResolved.result?.fallbackReason).toBe('zero_intersection');
+  });
+
+  it('正確讀取靜態 EXPO_PUBLIC_FIREBASE_* 環境變數並產生房間分享連結', () => {
+    const prevKey = process.env.EXPO_PUBLIC_FIREBASE_API_KEY;
+    const prevProject = process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID;
+    const prevAppId = process.env.EXPO_PUBLIC_FIREBASE_APP_ID;
+    const prevOrigin = process.env.EXPO_PUBLIC_WEB_ORIGIN;
+
+    try {
+      process.env.EXPO_PUBLIC_FIREBASE_API_KEY = ' demo-api-key ';
+      process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID = 'demo-project';
+      process.env.EXPO_PUBLIC_FIREBASE_APP_ID = '1:123:web:abc';
+      process.env.EXPO_PUBLIC_WEB_ORIGIN = 'https://what2eat-demo.vercel.app/';
+
+      const cfg = getFirebaseConfig();
+      expect(cfg.apiKey).toBe('demo-api-key');
+      expect(cfg.projectId).toBe('demo-project');
+      expect(cfg.appId).toBe('1:123:web:abc');
+      expect(isFirebaseConfigured()).toBe(true);
+      expect(buildRoomShareUrl('K7M9')).toMatch(/\/room\/K7M9$/);
+    } finally {
+      if (prevKey === undefined) delete process.env.EXPO_PUBLIC_FIREBASE_API_KEY;
+      else process.env.EXPO_PUBLIC_FIREBASE_API_KEY = prevKey;
+
+      if (prevProject === undefined) delete process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID;
+      else process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID = prevProject;
+
+      if (prevAppId === undefined) delete process.env.EXPO_PUBLIC_FIREBASE_APP_ID;
+      else process.env.EXPO_PUBLIC_FIREBASE_APP_ID = prevAppId;
+
+      if (prevOrigin === undefined) delete process.env.EXPO_PUBLIC_WEB_ORIGIN;
+      else process.env.EXPO_PUBLIC_WEB_ORIGIN = prevOrigin;
+    }
   });
 });

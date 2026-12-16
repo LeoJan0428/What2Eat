@@ -14,20 +14,18 @@ export interface FirebaseEnvConfig {
   appId: string;
 }
 
-function readEnv(key: string): string {
-  const env = process.env as Record<string, string | undefined>;
-  const raw = env[key];
-  return typeof raw === 'string' ? raw.trim() : '';
+function cleanEnv(value: string | undefined): string {
+  return typeof value === 'string' ? value.trim() : '';
 }
 
 export function getFirebaseConfig(): FirebaseEnvConfig {
   return {
-    apiKey: readEnv('EXPO_PUBLIC_FIREBASE_API_KEY'),
-    authDomain: readEnv('EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN'),
-    projectId: readEnv('EXPO_PUBLIC_FIREBASE_PROJECT_ID'),
-    storageBucket: readEnv('EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET'),
-    messagingSenderId: readEnv('EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID'),
-    appId: readEnv('EXPO_PUBLIC_FIREBASE_APP_ID'),
+    apiKey: cleanEnv(process.env.EXPO_PUBLIC_FIREBASE_API_KEY),
+    authDomain: cleanEnv(process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN),
+    projectId: cleanEnv(process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID),
+    storageBucket: cleanEnv(process.env.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET),
+    messagingSenderId: cleanEnv(process.env.EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID),
+    appId: cleanEnv(process.env.EXPO_PUBLIC_FIREBASE_APP_ID),
   };
 }
 
