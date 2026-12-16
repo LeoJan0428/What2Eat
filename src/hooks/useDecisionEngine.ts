@@ -5,8 +5,6 @@ import {
 } from '../api/restaurantProvider';
 import {
   createTournament,
-  getAlternativeBatch,
-  getTopRecommendations,
   pickTournamentWinner,
   rerollAfterRegret,
   spinScapegoatWheel,
@@ -33,12 +31,14 @@ export interface UseDecisionEngineResult {
   origin: GeoPoint;
   criteria: FilterCriteria;
   candidates: RestaurantCardDTO[];
+  eligiblePool: RestaurantCardDTO[];
   topThree: RestaurantCardDTO[];
   relaxedNotes: string[];
   totalMatchedBeforeCap: number;
   tournament: TournamentState | null;
   selectedResult: ScapegoatResult | null;
   regretUsed: boolean;
+  rerollCount: number;
   loadRestaurantsForOrigin: (
     nextOrigin: GeoPoint,
     radiusMeters?: number,
@@ -51,6 +51,23 @@ export interface UseDecisionEngineResult {
   selectWheelWinner: (chosen: RestaurantCardDTO, blameMessage?: string) => void;
   triggerRegretReroll: () => void;
   selectDirectly: (restaurant: RestaurantCardDTO) => void;
+}
+
+function sliceWrappedWindow(
+  pool: readonly RestaurantCardDTO[],
+  offset: number,
+  count: number,
+): RestaurantCardDTO[] {
+  if (pool.length === 0) {
+    return [];
+  }
+  const actualCount = Math.min(count, pool.length);
+  const start = ((offset % pool.length) + pool.length) % pool.length;
+  const result: RestaurantCardDTO[] = [];
+  for (let i = 0; i < actualCount; i += 1) {
+    result.push(pool[(start + i) % pool.length]);
+  }
+  return result;
 }
 
 export function useDecisionEngine(
@@ -69,12 +86,13 @@ export function useDecisionEngine(
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [dataSource, setDataSource] =
     useState<ProviderFetchResult['source'] | null>(null);
-  const [topThreeOffsetIds, setTopThreeOffsetIds] = useState<string[]>([]);
+  const [batchOffset, setBatchOffset] = useState<number>(0);
   const [tournament, setTournament] = useState<TournamentState | null>(null);
   const [selectedResult, setSelectedResult] = useState<ScapegoatResult | null>(
     null,
   );
-  const [regretUsed, setRegretUsed] = useState<boolean>(false);
+  const [rerollCount, setRerollCount] = useState<number>(0);
+  const [seenRerollIds, setSeenRerollIds] = useState<string[]>([]);
 
   const filterResult = useMemo(
     () =>
@@ -85,22 +103,28 @@ export function useDecisionEngine(
     [rawRestaurants, criteria, origin],
   );
 
-  const topThree = useMemo(() => {
-    if (topThreeOffsetIds.length === 0) {
-      return getTopRecommendations(filterResult.candidates, 3);
-    }
-    return getAlternativeBatch(filterResult.candidates, topThreeOffsetIds, 3);
-  }, [filterResult.candidates, topThreeOffsetIds]);
+  const eligiblePool = filterResult.eligiblePool;
+
+  const topThree = useMemo(
+    () => sliceWrappedWindow(eligiblePool, batchOffset, 3),
+    [eligiblePool, batchOffset],
+  );
+
+  const candidates = useMemo(
+    () => sliceWrappedWindow(eligiblePool, batchOffset, 5),
+    [eligiblePool, batchOffset],
+  );
 
   const loadRestaurantsForOrigin = useCallback(
     async (nextOrigin: GeoPoint, radiusMeters: number = 1200) => {
       setOrigin(nextOrigin);
       setStatus('loading');
       setErrorMessage(null);
-      setTopThreeOffsetIds([]);
+      setBatchOffset(0);
       setTournament(null);
       setSelectedResult(null);
-      setRegretUsed(false);
+      setRerollCount(0);
+      setSeenRerollIds([]);
 
       const response = await providerRef.current.fetchNearbyWithStatus(
         nextOrigin,
@@ -120,7 +144,7 @@ export function useDecisionEngine(
         ...criteria,
         origin: nextOrigin,
       });
-      setStatus(computed.candidates.length === 0 ? 'empty' : 'ready');
+      setStatus(computed.eligiblePool.length === 0 ? 'empty' : 'ready');
     },
     [criteria],
   );
@@ -134,22 +158,24 @@ export function useDecisionEngine(
             ...next,
             origin,
           });
-          setStatus(computed.candidates.length === 0 ? 'empty' : 'ready');
+          setStatus(computed.eligiblePool.length === 0 ? 'empty' : 'ready');
         }
         return next;
       });
-      setTopThreeOffsetIds([]);
+      setBatchOffset(0);
     },
     [origin, rawRestaurants],
   );
 
   const refreshTopThree = useCallback(() => {
-    setTopThreeOffsetIds(topThree.map((item) => item.id));
-  }, [topThree]);
+    setBatchOffset((prev) =>
+      eligiblePool.length > 0 ? (prev + 3) % eligiblePool.length : 0,
+    );
+  }, [eligiblePool.length]);
 
   const startTournament = useCallback(() => {
-    setTournament(createTournament(filterResult.candidates));
-  }, [filterResult.candidates]);
+    setTournament(createTournament(candidates));
+  }, [candidates]);
 
   const chooseTournamentSide = useCallback((winnerId: string) => {
     setTournament((prev) => {
@@ -162,19 +188,22 @@ export function useDecisionEngine(
           chosen: next.winner,
           blameMessage: '二選一淘汰賽勝出！這間就是今天的主角。',
         });
-        setRegretUsed(false);
+        setRerollCount(0);
+        setSeenRerollIds([]);
       }
       return next;
     });
   }, []);
 
   const spinWheel = useCallback(() => {
-    const picked = spinScapegoatWheel(filterResult.candidates);
+    const targetPool = candidates.length > 0 ? candidates : eligiblePool;
+    const picked = spinScapegoatWheel(targetPool);
     if (picked) {
       setSelectedResult(picked);
-      setRegretUsed(false);
+      setRerollCount(0);
+      setSeenRerollIds([]);
     }
-  }, [filterResult.candidates]);
+  }, [candidates, eligiblePool]);
 
   const selectWheelWinner = useCallback(
     (chosen: RestaurantCardDTO, blameMessage?: string) => {
@@ -182,31 +211,42 @@ export function useDecisionEngine(
         chosen,
         blameMessage: blameMessage ?? '命運輪盤已定案，不用再問意見了！',
       });
-      setRegretUsed(false);
+      setRerollCount(0);
+      setSeenRerollIds([]);
     },
     [],
   );
 
   const triggerRegretReroll = useCallback(() => {
-    if (regretUsed || !selectedResult) {
+    if (!selectedResult || eligiblePool.length <= 1) {
       return;
     }
-    const rerolled = rerollAfterRegret(
-      filterResult.candidates,
-      selectedResult.chosen,
+    const currentId = selectedResult.chosen.id;
+    const unseen = eligiblePool.filter(
+      (item) => item.id !== currentId && !seenRerollIds.includes(item.id),
     );
+    const poolToRoll =
+      unseen.length > 0
+        ? unseen
+        : eligiblePool.filter((item) => item.id !== currentId);
+
+    const rerolled = rerollAfterRegret(poolToRoll, selectedResult.chosen);
     if (rerolled) {
       setSelectedResult(rerolled);
-      setRegretUsed(true);
+      setRerollCount((prev) => prev + 1);
+      setSeenRerollIds((prev) =>
+        unseen.length > 0 ? [...prev, currentId] : [currentId],
+      );
     }
-  }, [filterResult.candidates, regretUsed, selectedResult]);
+  }, [eligiblePool, seenRerollIds, selectedResult]);
 
   const selectDirectly = useCallback((restaurant: RestaurantCardDTO) => {
     setSelectedResult({
       chosen: restaurant,
       blameMessage: '精選直球鎖定！立刻出發吧。',
     });
-    setRegretUsed(false);
+    setRerollCount(0);
+    setSeenRerollIds([]);
   }, []);
 
   return {
@@ -215,13 +255,15 @@ export function useDecisionEngine(
     dataSource,
     origin,
     criteria,
-    candidates: filterResult.candidates,
+    candidates,
+    eligiblePool,
     topThree,
     relaxedNotes: filterResult.relaxedNotes,
     totalMatchedBeforeCap: filterResult.totalMatchedBeforeCap,
     tournament,
     selectedResult,
-    regretUsed,
+    regretUsed: rerollCount > 0,
+    rerollCount,
     loadRestaurantsForOrigin,
     updateCriteria,
     refreshTopThree,

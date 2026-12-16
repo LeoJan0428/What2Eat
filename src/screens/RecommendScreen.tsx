@@ -36,13 +36,13 @@ export function RecommendScreen({
     origin,
     criteria,
     candidates,
+    eligiblePool,
     topThree,
     relaxedNotes,
-    hasRefreshedTopThree,
     selectOriginAndLoad,
     updateCriteria,
     resetFilters,
-    refreshTopThreeOnce,
+    refreshTopThree,
     startTournament,
     selectDirectly,
   } = useDecisionSession();
@@ -141,6 +141,11 @@ export function RecommendScreen({
             <AppText variant="h2" weight="bold">
               附近吃什麼？先從這 3 家下手。
             </AppText>
+            {status === 'ready' && eligiblePool.length > 0 ? (
+              <AppText variant="label" tone="muted" style={{ marginTop: 2 }}>
+                {`依距離精選附近最近 ${eligiblePool.length} 家・可不限次數換批`}
+              </AppText>
+            ) : null}
           </AppBox>
           <AppBox
             bg="card"
@@ -271,15 +276,12 @@ export function RecommendScreen({
             />
           ))}
 
-          {candidates.length > topThree.length || hasRefreshedTopThree ? (
+          {eligiblePool.length > topThree.length ? (
             <AppButton
-              label={
-                hasRefreshedTopThree ? '已換過一批（每次限 1 次）' : '換一批（限 1 次）'
-              }
+              label={`換一批（目前距離最近共 ${eligiblePool.length} 家）`}
               variant="outline"
-              disabled={hasRefreshedTopThree}
               fullWidth
-              onPress={refreshTopThreeOnce}
+              onPress={refreshTopThree}
             />
           ) : null}
         </AppBox>

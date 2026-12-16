@@ -31,7 +31,7 @@ export function ResultScreen({
     selectedResult,
     origin,
     criteria,
-    candidates,
+    eligiblePool,
     regretUsed,
     activeDecisionToken,
     triggerRegretReroll,
@@ -87,7 +87,7 @@ export function ResultScreen({
     ? formatCategoryLabel(chosen.categories[0])
     : formatCuisineLabel(chosen.cuisines[0] ?? 'other');
 
-  const canRegret = !regretUsed && candidates.length > 1;
+  const canRegret = eligiblePool.length > 1;
 
   const handleOpenMaps = () => {
     openExternalUrl(buildGoogleMapsUrl(chosen, origin.label));
@@ -280,17 +280,15 @@ export function ResultScreen({
             後續・留存與反悔
           </AppText>
           <AppText variant="caption" tone="muted">
-            只給一次重抽機會
+            {`不滿意可重抽（附近 ${eligiblePool.length} 家輪替）`}
           </AppText>
         </AppBox>
 
         <AppButton
           label={
-            regretUsed
-              ? '反悔重抽・已用完（停用）'
-              : candidates.length <= 1
-                ? '無其他候選可重抽'
-                : '反悔重抽（限 1 次）'
+            eligiblePool.length <= 1
+              ? '無其他候選可重抽'
+              : '換一家（重抽）'
           }
           variant="outline"
           disabled={!canRegret}

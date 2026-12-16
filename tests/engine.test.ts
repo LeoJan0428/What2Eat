@@ -89,6 +89,13 @@ describe('第一層篩選、軟放寬與減法上限引擎 (filterEngine)', () =
     expect(result.candidates.length).toBeGreaterThanOrEqual(3);
     expect(result.candidates.length).toBeLessThanOrEqual(5);
     expect(result.candidates[0].walkingTimeMinutes).toBeGreaterThanOrEqual(1);
+    expect(result.eligiblePool).toHaveLength(20);
+
+    for (let i = 0; i < result.eligiblePool.length - 1; i += 1) {
+      const distA = haversineDistanceMeters(criteria.origin!, result.eligiblePool[i]);
+      const distB = haversineDistanceMeters(criteria.origin!, result.eligiblePool[i + 1]);
+      expect(distA).toBeLessThanOrEqual(distB + 0.5);
+    }
   });
 
   it('硬過濾嚴格遵守素食、減脂、不吃辣、預算與永久封印', () => {
