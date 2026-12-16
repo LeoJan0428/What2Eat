@@ -1,16 +1,20 @@
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import React, { useMemo, useState } from 'react';
-import { Image } from 'react-native';
-import { LocationSearchModal } from '../components/composite';
+import React, { useState } from 'react';
+import { StyleSheet } from 'react-native';
 import {
-  AppBox,
-  AppButton,
-  AppCard,
-  AppChip,
-  AppScreen,
-  AppText,
-} from '../components/primitives';
-import { useDecisionSession } from '../context';
+  ArrowRightIcon,
+  AudioSettingsModal,
+  BoltIcon,
+  HomeOriginSection,
+  LocationSearchModal,
+  MunchMascot,
+  SparkleIcon,
+  SpeakerIcon,
+  UsersIcon,
+  UtensilsIcon,
+} from '../components/composite';
+import { AppBox, AppScreen, AppText } from '../components/primitives';
+import { useDecisionSession, useFeedback } from '../context';
 import { useLocation } from '../hooks/useLocation';
 import type { RootStackParamList } from '../navigation/types';
 import { useUserPrefsStore } from '../store';
@@ -26,304 +30,256 @@ export function HomeScreen({ navigation }: HomeScreenProps): React.ReactElement 
   const savedOrigin = useUserPrefsStore((s) => s.savedOrigin);
   const travelMode = useUserPrefsStore((s) => s.travelMode);
   const setSavedOrigin = useUserPrefsStore((s) => s.setSavedOrigin);
-  const favoriteStamps = useUserPrefsStore((s) => s.favoriteStamps);
 
   const { selectOriginAndLoad, syncTravelMode } = useDecisionSession();
+  const { preferences, toggleMusic, activate, play } = useFeedback();
   const { locating, locationError, clearLocationError, requestCurrentLocation } =
     useLocation();
 
   const [locationModalOpen, setLocationModalOpen] = useState(false);
-
-  const recordCount = useMemo(
-    () => Object.keys(favoriteStamps).length,
-    [favoriteStamps],
-  );
+  const [audioModalOpen, setAudioModalOpen] = useState(false);
 
   const handleUseGps = async () => {
+    activate();
+    play('pop');
     const point = await requestCurrentLocation();
     if (point) {
       setSavedOrigin(point);
+      play('confirm');
+    } else {
+      play('error');
     }
   };
 
   const handleSelectOrigin = (point: GeoPoint) => {
     clearLocationError();
     setSavedOrigin(point);
+    play('confirm');
   };
 
   const handleStartSolo = () => {
+    activate();
+    play('confirm');
     void selectOriginAndLoad(savedOrigin);
     navigation.navigate('Recommend');
   };
 
+  const handleStartGroup = () => {
+    activate();
+    play('confirm');
+    navigation.navigate('GroupRoom');
+  };
+
   return (
-    <AppScreen>
+    <AppScreen
+      padded={false}
+      style={{ backgroundColor: theme.munchCanvas }}
+      contentContainerStyle={styles.screenContent}
+    >
       <AppBox
         row
         align="center"
         justify="space-between"
-        style={{ marginBottom: spacing.md }}
+        bg="munchHeaderBg"
+        style={styles.brandBar}
       >
-        <AppBox row align="center" gap={spacing.xs}>
-          <AppText variant="h2" weight="bold">
-            What2Eat
-          </AppText>
-          <AppBox
-            bg="slateSurface"
-            borderColor="slateBorder"
-            borderWidth={1}
-            radius={99}
-            paddingH={8}
-            paddingV={2}
-          >
-            <AppText variant="label" weight="bold">
-              外食決策所
-            </AppText>
-          </AppBox>
-        </AppBox>
-
-        <AppChip
-          label={recordCount > 0 ? `集星卡 (${recordCount})` : '回訪集星卡'}
-          tone="slate"
-          onPress={() => navigation.navigate('FavoriteStamp')}
-        />
-      </AppBox>
-
-      <AppCard
-        retro
-        style={{
-          backgroundColor: theme.peachAccent,
-          marginBottom: spacing.lg,
-          overflow: 'hidden',
-        }}
-      >
-        <AppBox row align="center" justify="space-between" gap={spacing.sm}>
-          <AppBox flex={1}>
-            <AppBox
-              bg="card"
-              borderColor="ink"
-              borderWidth={1.5}
-              radius={99}
-              paddingH={10}
-              paddingV={4}
-              style={{ alignSelf: 'flex-start', marginBottom: spacing.sm }}
-            >
-              <AppText variant="label" weight="bold">
-                開飯提案 ✦
-              </AppText>
-            </AppBox>
-            <AppText variant="h1" weight="bold" style={{ marginBottom: spacing.xs }}>
-              今天吃什麼？
-            </AppText>
-            <AppText variant="body" weight="semibold">
-              選個起點，開飯去！
-            </AppText>
-          </AppBox>
-
-          <Image
-            source={require('../../assets/figma/mascot-onigiri.png')}
-            accessibilityLabel="奔跑飯糰吉祥物"
-            style={{ width: 112, height: 118 }}
-            resizeMode="contain"
-          />
-        </AppBox>
-      </AppCard>
-
-      <AppBox
-        row
-        align="center"
-        justify="space-between"
-        style={{ marginBottom: spacing.xs }}
-      >
-        <AppBox row align="center" gap={spacing.xs}>
+        <AppBox row align="center" gap={7}>
           <AppBox
             bg="primaryGold"
-            borderColor="ink"
-            borderWidth={1.5}
-            radius={6}
-            paddingH={6}
-            paddingV={2}
+            radius={8}
+            align="center"
+            justify="center"
+            style={styles.logoBadge}
           >
-            <AppText variant="label" weight="bold" tone="ink">
-              01
-            </AppText>
+            <UtensilsIcon size={16} />
           </AppBox>
-          <AppText variant="title" weight="bold">
-            選擇起點
-          </AppText>
+          <AppText style={styles.brandTitle}>What2Eat</AppText>
         </AppBox>
-        <AppText variant="caption" tone="muted">
-          從這裡出發
-        </AppText>
+
+        <AppBox row align="center" gap={spacing.sm}>
+          <AppBox row align="center" gap={5}>
+            <SparkleIcon size={12} />
+            <AppText style={styles.brandTagline}>外食決策所</AppText>
+          </AppBox>
+
+          <AppBox
+            onPress={() => {
+              activate();
+              play('pop');
+              setAudioModalOpen(true);
+            }}
+            onLongPress={() => {
+              toggleMusic();
+              play('pop');
+            }}
+            bg={preferences.music ? 'munchGoldIconBg' : 'munchSoundBtnBg'}
+            borderColor={preferences.music ? 'primaryGold' : 'border'}
+            borderWidth={preferences.music ? 1.5 : 1}
+            radius={22}
+            align="center"
+            justify="center"
+            accessibilityLabel={
+              preferences.music
+                ? '聲音與震動設定（背景音樂播放中，長按可快速靜音）'
+                : '聲音與震動設定（目前靜音，長按可快速開啟音樂）'
+            }
+            style={styles.soundButton}
+          >
+            <SpeakerIcon size={18} active={preferences.music} />
+          </AppBox>
+        </AppBox>
       </AppBox>
 
-      <AppCard retro style={{ marginBottom: spacing.lg }}>
+      <AppBox style={styles.body}>
+        <AppBox
+          bg="munchHeroBg"
+          radius={28}
+          align="center"
+          style={styles.heroCard}
+        >
+          <AppBox
+            bg="munchCardSurface"
+            radius={12}
+            paddingH={10}
+            paddingV={4}
+            style={styles.heroPill}
+          >
+            <AppText style={styles.heroPillText}>開飯提案</AppText>
+          </AppBox>
+
+          <AppText tone="ink" style={styles.heroTitle}>
+            今天吃什麼？
+          </AppText>
+          <AppText tone="ink" style={styles.heroSubtitle}>
+            選個起點，開飯去！
+          </AppText>
+
+          <MunchMascot
+            onPress={() => {
+              activate();
+              play('random');
+            }}
+          />
+        </AppBox>
+
+        <HomeOriginSection
+          originLabel={savedOrigin.label}
+          travelMode={travelMode}
+          locating={locating}
+          locationError={locationError}
+          onUseGps={() => void handleUseGps()}
+          onOpenSearch={() => {
+            activate();
+            play('pop');
+            setLocationModalOpen(true);
+          }}
+          onSelectTravelMode={(mode) => {
+            activate();
+            play('move');
+            syncTravelMode(mode);
+          }}
+        />
+
         <AppBox
           row
           align="center"
           justify="space-between"
-          gap={spacing.sm}
-          style={{ marginBottom: spacing.sm }}
+          style={styles.sectionHeader}
         >
-          <AppBox flex={1}>
-            <AppText variant="label" tone="muted">
-              目前位置
-            </AppText>
-            <AppText variant="title" weight="bold" numberOfLines={2}>
-              {savedOrigin.label}
-            </AppText>
+          <AppBox row align="center" gap={spacing.xs}>
+            <AppBox
+              bg="primaryLight"
+              radius={8}
+              align="center"
+              justify="center"
+              style={styles.stepBadge}
+            >
+              <AppText tone="ink" style={styles.stepBadgeText}>
+                02
+              </AppText>
+            </AppBox>
+            <AppText style={styles.sectionTitle}>怎麼吃？</AppText>
           </AppBox>
-          <AppButton
-            label={locating ? '定位中' : '定位'}
-            variant="outline"
-            loading={locating}
-            onPress={handleUseGps}
-          />
+          <AppText style={styles.sectionHint}>選個模式</AppText>
         </AppBox>
 
-        {locationError ? (
+        <AppBox
+          row
+          align="center"
+          gap={10}
+          bg="primaryGold"
+          radius={22}
+          paddingH={12}
+          onPress={handleStartSolo}
+          accessibilityLabel="單人快速選餐"
+          style={styles.soloCard}
+        >
           <AppBox
-            bg="primaryLight"
-            borderColor="warning"
-            borderWidth={1}
-            radius={10}
-            padding={spacing.sm}
-            style={{ marginBottom: spacing.sm }}
+            bg="munchGoldIconBg"
+            radius={18}
+            align="center"
+            justify="center"
+            style={styles.iconSquircle}
           >
-            <AppText variant="caption" tone="warning">
-              {locationError}
-            </AppText>
+            <BoltIcon size={22} />
           </AppBox>
-        ) : null}
-
-        <AppButton
-          label="搜尋其他地址／地標"
-          variant="secondary"
-          fullWidth
-          onPress={() => setLocationModalOpen(true)}
-          style={{ marginBottom: spacing.sm }}
-        />
-
-        <AppBox row gap={spacing.xs}>
-          <AppBox flex={1}>
-            <AppChip
-              label="步行"
-              tone="slate"
-              selected={travelMode === 'walk'}
-              onPress={() => syncTravelMode('walk')}
-              style={{ width: '100%' }}
-            />
-          </AppBox>
-          <AppBox flex={1}>
-            <AppChip
-              label="騎車"
-              tone="slate"
-              selected={travelMode === 'scooter'}
-              onPress={() => syncTravelMode('scooter')}
-              style={{ width: '100%' }}
-            />
-          </AppBox>
-        </AppBox>
-      </AppCard>
-
-      <AppBox
-        row
-        align="center"
-        justify="space-between"
-        style={{ marginBottom: spacing.xs }}
-      >
-        <AppBox row align="center" gap={spacing.xs}>
-          <AppBox
-            bg="primaryGold"
-            borderColor="ink"
-            borderWidth={1.5}
-            radius={6}
-            paddingH={6}
-            paddingV={2}
-          >
-            <AppText variant="label" weight="bold" tone="ink">
-              02
-            </AppText>
-          </AppBox>
-          <AppText variant="title" weight="bold">
-            怎麼吃？
-          </AppText>
-        </AppBox>
-        <AppText variant="caption" tone="muted">
-          選個模式
-        </AppText>
-      </AppBox>
-
-      <AppCard
-        retro
-        onPress={handleStartSolo}
-        accessibilityLabel="單人快速選餐"
-        style={{
-          backgroundColor: theme.primaryGold,
-          marginBottom: spacing.sm + 4,
-        }}
-      >
-        <AppBox row align="center" justify="space-between">
-          <AppBox flex={1} gap={spacing.xs}>
-            <AppText variant="h2" weight="bold" tone="ink">
+          <AppBox flex={1} gap={2}>
+            <AppText tone="ink" style={styles.soloTitle}>
               單人快速選餐
             </AppText>
-            <AppText variant="caption" weight="medium" tone="ink">
-              快篩 3 家好店 ➔ 二選一或命運輪盤拍板
+            <AppText tone="ink" style={styles.soloSubtitle}>
+              附近吃什麼，交給我！
             </AppText>
           </AppBox>
           <AppBox
-            bg="card"
-            borderColor="ink"
-            borderWidth={1.5}
-            radius={99}
-            paddingH={12}
-            paddingV={8}
+            bg="munchGoldIconBg"
+            radius={17}
+            align="center"
+            justify="center"
+            style={styles.arrowCircle}
           >
-            <AppText variant="body" weight="bold" tone="ink">
-              {'→'}
-            </AppText>
+            <ArrowRightIcon size={18} />
           </AppBox>
         </AppBox>
-      </AppCard>
 
-      <AppCard
-        onPress={() => navigation.navigate('GroupRoom')}
-        accessibilityLabel="跨手機多人匿名房"
-        style={{
-          backgroundColor: theme.slateSurface,
-          borderColor: theme.slateBorder,
-          borderWidth: 1.5,
-        }}
-      >
-        <AppBox row align="center" justify="space-between" gap={spacing.sm}>
-          <AppBox flex={1} gap={2}>
-            <AppBox row align="center" gap={spacing.xs}>
-              <AppText variant="title" weight="bold">
-                跨手機多人匿名房
-              </AppText>
-              <AppBox
-                bg="card"
-                borderColor="slateBorder"
-                borderWidth={1}
-                radius={99}
-                paddingH={8}
-                paddingV={2}
-              >
-                <AppText variant="label" weight="bold" tone="muted">
-                  4 碼即時房
-                </AppText>
-              </AppBox>
-            </AppBox>
-            <AppText variant="caption" tone="muted">
-              建房分享 4 碼連結、全員地雷否決與匿名切蛋糕投票
+        <AppBox
+          row
+          align="center"
+          gap={10}
+          bg="primaryLight"
+          radius={28}
+          paddingH={12}
+          onPress={handleStartGroup}
+          accessibilityLabel="跨手機多人匿名房"
+          style={styles.groupCard}
+        >
+          <AppBox
+            radius={18}
+            align="center"
+            justify="center"
+            style={styles.iconSquircle}
+          >
+            <UsersIcon size={22} />
+          </AppBox>
+          <AppBox flex={1} gap={3}>
+            <AppText tone="ink" style={styles.groupTitle}>
+              跨手機多人匿名房
+            </AppText>
+            <AppText tone="ink" style={styles.groupTag}>
+              4 碼即時房
             </AppText>
           </AppBox>
-          <AppText variant="title" weight="bold" tone="muted">
-            {'→'}
-          </AppText>
+          <AppBox align="center" justify="center" style={styles.arrowCircle}>
+            <ArrowRightIcon size={18} />
+          </AppBox>
         </AppBox>
-      </AppCard>
+
+        <AppBox row align="center" gap={9} style={styles.footerRow}>
+          <AppBox flex={1} bg="munchDivider" style={styles.footerLine} />
+          <AppText style={styles.footerText}>少一點猶豫，多一點好吃。</AppText>
+          <AppBox flex={1} bg="munchDivider" style={styles.footerLine} />
+        </AppBox>
+      </AppBox>
 
       <LocationSearchModal
         visible={locationModalOpen}
@@ -331,6 +287,153 @@ export function HomeScreen({ navigation }: HomeScreenProps): React.ReactElement 
         onClose={() => setLocationModalOpen(false)}
         onSelectOrigin={handleSelectOrigin}
       />
+
+      <AudioSettingsModal
+        visible={audioModalOpen}
+        onClose={() => setAudioModalOpen(false)}
+      />
     </AppScreen>
   );
 }
+
+const styles = StyleSheet.create({
+  screenContent: {
+    paddingBottom: 20,
+  },
+  brandBar: {
+    minHeight: 54,
+    paddingHorizontal: 22,
+    paddingVertical: 8,
+  },
+  logoBadge: {
+    width: 27,
+    height: 27,
+  },
+  brandTitle: {
+    fontSize: 24,
+    lineHeight: 30,
+    fontWeight: '900',
+    letterSpacing: -1.1,
+  },
+  brandTagline: {
+    fontSize: 11,
+    lineHeight: 16,
+    fontWeight: '700',
+    letterSpacing: 1.1,
+  },
+  soundButton: {
+    width: 44,
+    height: 44,
+  },
+  body: {
+    paddingHorizontal: 22,
+    paddingTop: 8,
+  },
+  heroCard: {
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 10,
+    marginBottom: 14,
+  },
+  heroPill: {
+    marginBottom: 4,
+  },
+  heroPillText: {
+    fontSize: 10,
+    lineHeight: 13,
+    fontWeight: '700',
+    letterSpacing: 0.9,
+  },
+  heroTitle: {
+    fontSize: 36,
+    lineHeight: 46,
+    fontWeight: '900',
+    letterSpacing: -1.4,
+  },
+  heroSubtitle: {
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: '700',
+    marginBottom: 4,
+  },
+  sectionHeader: {
+    marginBottom: 8,
+  },
+  stepBadge: {
+    width: 31,
+    height: 25,
+  },
+  stepBadgeText: {
+    fontSize: 11,
+    lineHeight: 15,
+    fontWeight: '900',
+    letterSpacing: 0.15,
+  },
+  sectionTitle: {
+    fontSize: 21,
+    lineHeight: 27,
+    fontWeight: '900',
+    letterSpacing: -0.25,
+  },
+  sectionHint: {
+    fontSize: 11,
+    lineHeight: 16,
+    fontWeight: '700',
+    letterSpacing: 0.35,
+  },
+  iconSquircle: {
+    width: 43,
+    height: 43,
+  },
+  soloCard: {
+    minHeight: 72,
+    paddingVertical: 12,
+    marginBottom: 10,
+  },
+  soloTitle: {
+    fontSize: 20,
+    lineHeight: 25,
+    fontWeight: '900',
+    letterSpacing: -0.25,
+  },
+  soloSubtitle: {
+    fontSize: 11,
+    lineHeight: 16,
+    fontWeight: '700',
+    letterSpacing: 0.13,
+  },
+  arrowCircle: {
+    width: 34,
+    height: 34,
+  },
+  groupCard: {
+    minHeight: 70,
+    paddingVertical: 12,
+    marginBottom: 12,
+  },
+  groupTitle: {
+    fontSize: 17,
+    lineHeight: 23,
+    fontWeight: '900',
+    letterSpacing: -0.25,
+  },
+  groupTag: {
+    fontSize: 10,
+    lineHeight: 14,
+    fontWeight: '700',
+    letterSpacing: 0.2,
+  },
+  footerRow: {
+    height: 22,
+    marginTop: 2,
+  },
+  footerLine: {
+    height: 1,
+  },
+  footerText: {
+    fontSize: 10,
+    lineHeight: 15,
+    fontWeight: '700',
+    letterSpacing: 0.9,
+  },
+});

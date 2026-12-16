@@ -24,6 +24,7 @@ export interface AppBoxProps {
   paddingH?: number;
   paddingV?: number;
   onPress?: () => void;
+  onLongPress?: () => void;
   disabled?: boolean;
   accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
@@ -46,6 +47,7 @@ export function AppBox({
   paddingH,
   paddingV,
   onPress,
+  onLongPress,
   disabled = false,
   accessibilityLabel,
   style,
@@ -69,11 +71,12 @@ export function AppBox({
     paddingVertical: paddingV,
   };
 
-  if (onPress) {
+  if (onPress || onLongPress) {
     return (
       <Pressable
         testID={testID}
         onPress={onPress}
+        onLongPress={onLongPress}
         disabled={disabled}
         hitSlop={4}
         accessibilityRole="button"

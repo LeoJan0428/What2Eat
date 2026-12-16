@@ -1,3 +1,4 @@
+import type { AudioPreferences } from '../audio';
 import type {
   GeoPoint,
   RestaurantCardDTO,
@@ -28,6 +29,7 @@ export interface UserPrefsPersistedState {
   recentVisits: RecentVisitRecord[];
   blockedRestaurants: BlockedRestaurantRecord[];
   favoriteStamps: Record<string, FavoriteStampRecord>;
+  audioPreferences: AudioPreferences;
 }
 
 export interface UserPrefsActions {
@@ -40,6 +42,7 @@ export interface UserPrefsActions {
   unblockRestaurant: (restaurantId: string) => void;
   getRecentRestaurantIds: (now?: number) => string[];
   getBlockedIds: () => string[];
+  updateAudioPreferences: (patch: Partial<AudioPreferences>) => void;
 }
 
 export type UserPrefsStore = UserPrefsPersistedState & UserPrefsActions;

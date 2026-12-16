@@ -1,6 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+import {
+  DEFAULT_AUDIO_PREFERENCES,
+  normalizeAudioPreferences,
+} from '../audio';
 import { YUNTECH_CENTER } from '../engine/geo';
 import type { RestaurantCardDTO } from '../types/restaurant.dto';
 import type {
@@ -52,6 +56,7 @@ export function buildInitialUserPrefs(): UserPrefsPersistedState {
     recentVisits: [],
     blockedRestaurants: [],
     favoriteStamps: {},
+    audioPreferences: DEFAULT_AUDIO_PREFERENCES,
   };
 }
 
@@ -175,6 +180,14 @@ export const useUserPrefsStore = create<UserPrefsStore>()(
         ),
 
       getBlockedIds: () => get().blockedRestaurants.map((item) => item.id),
+
+      updateAudioPreferences: (patch) =>
+        set((state) => ({
+          audioPreferences: normalizeAudioPreferences({
+            ...state.audioPreferences,
+            ...patch,
+          }),
+        })),
     }),
     {
       name: 'what2eat-user-prefs-v1',
@@ -185,7 +198,16 @@ export const useUserPrefsStore = create<UserPrefsStore>()(
         recentVisits: state.recentVisits,
         blockedRestaurants: state.blockedRestaurants,
         favoriteStamps: state.favoriteStamps,
+        audioPreferences: state.audioPreferences,
       }),
+      merge: (persistedState, currentState) => {
+        const persisted = persistedState as Partial<UserPrefsPersistedState> | undefined;
+        return {
+          ...currentState,
+          ...persisted,
+          audioPreferences: normalizeAudioPreferences(persisted?.audioPreferences),
+        };
+      },
     },
   ),
 );
