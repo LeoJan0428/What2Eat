@@ -188,7 +188,7 @@ export async function fetchNominatimNearbyRestaurants(
   ].join(',');
 
   const url =
-    `${NOMINATIM_ENDPOINT}?format=jsonv2&limit=30&bounded=1&viewbox=${viewbox}` +
+    `${NOMINATIM_ENDPOINT}?format=jsonv2&limit=40&bounded=1&viewbox=${viewbox}` +
     `&q=restaurant&addressdetails=1&accept-language=zh-TW`;
 
   const response = await fetchWithTimeout(

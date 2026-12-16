@@ -149,8 +149,10 @@ export function DecisionScreen({
   const theme = useAppTheme();
   const {
     candidates,
+    eligiblePool,
     criteria,
     tournament,
+    refreshTopThree,
     startTournament,
     chooseTournamentSide,
     selectWheelWinner,
@@ -333,10 +335,20 @@ export function DecisionScreen({
           />
         </AppBox>
       ) : (
-        <DestinyWheel
-          candidates={candidates}
-          onWheelPicked={handleWheelPicked}
-        />
+        <AppBox gap={spacing.sm + 4}>
+          <DestinyWheel
+            candidates={candidates}
+            onWheelPicked={handleWheelPicked}
+          />
+          {eligiblePool.length > candidates.length ? (
+            <AppButton
+              label={`換一組輪盤名單（附近最近共 ${eligiblePool.length} 家）`}
+              variant="outline"
+              fullWidth
+              onPress={refreshTopThree}
+            />
+          ) : null}
+        </AppBox>
       )}
     </AppScreen>
   );

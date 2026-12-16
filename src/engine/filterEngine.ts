@@ -284,6 +284,13 @@ function passesSoftTravelAndTime(
   return true;
 }
 
+export const NEAREST_POOL_LIMIT = 20;
+
+interface DistanceWrappedItem {
+  restaurant: RestaurantCardDTO;
+  exactMeters: number;
+}
+
 export function filterAndRankRestaurants(
   restaurants: readonly RestaurantCardDTO[],
   criteria: FilterCriteria,
@@ -293,21 +300,27 @@ export function filterAndRankRestaurants(
   const origin = resolveOrigin(criteria);
   const travelMode = criteria.travelMode ?? 'walk';
 
-  const withDistance: RestaurantCardDTO[] = restaurants.map((item) => {
+  const withDistance: DistanceWrappedItem[] = restaurants.map((item) => {
     const meters = haversineDistanceMeters(origin, {
       latitude: item.latitude,
       longitude: item.longitude,
     });
     return {
-      ...item,
-      walkingTimeMinutes: estimateTravelMinutes(meters, travelMode),
+      restaurant: {
+        ...item,
+        walkingTimeMinutes: estimateTravelMinutes(meters, travelMode),
+      },
+      exactMeters: meters,
     };
   });
 
-  const hardPool = withDistance.filter((item) => passesHardFilters(item, criteria));
+  const hardPool = withDistance.filter((entry) =>
+    passesHardFilters(entry.restaurant, criteria),
+  );
   if (hardPool.length === 0) {
     return {
       candidates: [],
+      eligiblePool: [],
       relaxedNotes: ['目前硬性條件過嚴，無符合餐廳，請放寬飲食禁忌、菜系排除或預算上限。'],
       totalMatchedBeforeCap: 0,
     };
@@ -322,9 +335,9 @@ export function filterAndRankRestaurants(
   );
 
   const exactPool = hardPool.filter(
-    (item) =>
-      matchesPreferredCuisines(item, criteria.preferredCuisines) &&
-      matchesRequiredFeatures(item, criteria.requiredFeatures),
+    (entry) =>
+      matchesPreferredCuisines(entry.restaurant, criteria.preferredCuisines) &&
+      matchesRequiredFeatures(entry.restaurant, criteria.requiredFeatures),
   );
 
   let activePool = exactPool;
@@ -335,13 +348,13 @@ export function filterAndRankRestaurants(
     }
   }
 
-  let softFiltered = activePool.filter((item) =>
-    passesSoftTravelAndTime(item, criteria, 0),
+  let softFiltered = activePool.filter((entry) =>
+    passesSoftTravelAndTime(entry.restaurant, criteria, 0),
   );
 
   if (softFiltered.length < 3 && activePool.length > softFiltered.length) {
-    softFiltered = activePool.filter((item) =>
-      passesSoftTravelAndTime(item, criteria, 10),
+    softFiltered = activePool.filter((entry) =>
+      passesSoftTravelAndTime(entry.restaurant, criteria, 10),
     );
     relaxedNotes.push('通勤或可用時間限制較嚴格，已自動放寬 10 分鐘以確保選擇空間。');
   }
@@ -351,13 +364,34 @@ export function filterAndRankRestaurants(
     relaxedNotes.push('已放寬距離、時段尖峰與防膩權重，優先為你保留可吃選項。');
   }
 
-  const scored = softFiltered
-    .map((item) => ({ item, score: computeScore(item, criteria) }))
-    .sort((a, b) => b.score - a.score)
-    .map((entry) => entry.item);
+  const sortedEntries = softFiltered
+    .map((entry) => {
+      const exactMatch =
+        matchesPreferredCuisines(entry.restaurant, criteria.preferredCuisines) &&
+        matchesRequiredFeatures(entry.restaurant, criteria.requiredFeatures);
+      return {
+        ...entry,
+        exactMatch,
+        score: computeScore(entry.restaurant, criteria),
+      };
+    })
+    .sort((a, b) => {
+      if ((hasCuisinePref || hasFeaturePref) && a.exactMatch !== b.exactMatch) {
+        return a.exactMatch ? -1 : 1;
+      }
+      if (Math.abs(a.exactMeters - b.exactMeters) > 0.5) {
+        return a.exactMeters - b.exactMeters;
+      }
+      return b.score - a.score;
+    });
+
+  const eligiblePool = sortedEntries
+    .slice(0, NEAREST_POOL_LIMIT)
+    .map((entry) => entry.restaurant);
 
   return {
-    candidates: scored.slice(0, cap),
+    candidates: eligiblePool.slice(0, cap),
+    eligiblePool,
     relaxedNotes,
     totalMatchedBeforeCap: activePool.length,
   };

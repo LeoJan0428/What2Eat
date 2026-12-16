@@ -180,6 +180,8 @@ export interface FilterCriteria {
 export interface FilterResult {
   /** 依減法原則收斂為 3~5 家候選（若硬條件交集不足則誠實回傳實際筆數） */
   candidates: RestaurantCardDTO[];
+  /** 依距離由近到遠篩選出的前 20 家可用店家（供無限換一批／輪盤重抽使用） */
+  eligiblePool: RestaurantCardDTO[];
   /** 若因條件過嚴而自動放寬軟條件，記錄提示訊息供 UI 呈現 */
   relaxedNotes: string[];
   /** 通過硬過濾（未截斷至 3~5 家前）的總店家數 */

@@ -27,13 +27,11 @@ export type DecisionResultSource =
   | null;
 
 export interface DecisionSessionValue extends UseDecisionEngineResult {
-  hasRefreshedTopThree: boolean;
   resultSource: DecisionResultSource;
   activeDecisionToken: number;
   resetFilters: () => void;
   syncTravelMode: (mode: TravelMode) => void;
   selectOriginAndLoad: (point: GeoPoint) => Promise<void>;
-  refreshTopThreeOnce: () => void;
 }
 
 const DecisionSessionContext = createContext<DecisionSessionValue | null>(null);
@@ -51,7 +49,6 @@ export function DecisionSessionProvider({
   const setSavedOrigin = useUserPrefsStore((s) => s.setSavedOrigin);
   const setTravelMode = useUserPrefsStore((s) => s.setTravelMode);
 
-  const [hasRefreshedTopThree, setHasRefreshedTopThree] = useState(false);
   const [resultSource, setResultSource] = useState<DecisionResultSource>(null);
   const [activeDecisionToken, setActiveDecisionToken] = useState(0);
 
@@ -81,7 +78,6 @@ export function DecisionSessionProvider({
 
   const updateCriteria = useCallback(
     (patch: Partial<FilterCriteria>) => {
-      setHasRefreshedTopThree(false);
       engine.updateCriteria(patch);
     },
     [engine],
@@ -92,7 +88,6 @@ export function DecisionSessionProvider({
     const recentRestaurantIds = pruneRecentVisits(recentVisits).map(
       (item) => item.restaurantId,
     );
-    setHasRefreshedTopThree(false);
     engine.updateCriteria({
       ...createDefaultFilterCriteria(),
       maxPriceTwd: undefined,
@@ -121,20 +116,11 @@ export function DecisionSessionProvider({
   const selectOriginAndLoad = useCallback(
     async (point: GeoPoint) => {
       setSavedOrigin(point);
-      setHasRefreshedTopThree(false);
       const radiusMeters = travelMode === 'scooter' ? 2500 : 1200;
       await engine.loadRestaurantsForOrigin(point, radiusMeters);
     },
     [engine, setSavedOrigin, travelMode],
   );
-
-  const refreshTopThreeOnce = useCallback(() => {
-    if (hasRefreshedTopThree) {
-      return;
-    }
-    engine.refreshTopThree();
-    setHasRefreshedTopThree(true);
-  }, [engine, hasRefreshedTopThree]);
 
   const chooseTournamentSide = useCallback(
     (winnerId: string) => {
@@ -177,14 +163,12 @@ export function DecisionSessionProvider({
 
   const value: DecisionSessionValue = {
     ...engine,
-    hasRefreshedTopThree,
     resultSource,
     activeDecisionToken,
     updateCriteria,
     resetFilters,
     syncTravelMode,
     selectOriginAndLoad,
-    refreshTopThreeOnce,
     chooseTournamentSide,
     selectDirectly,
     spinWheel,
