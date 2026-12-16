@@ -4,3 +4,4 @@
 export * from './geo';
 export * from './filterEngine';
 export * from './decisionEngine';
+export * from './groupEngine';
