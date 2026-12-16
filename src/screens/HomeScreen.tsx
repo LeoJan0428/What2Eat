@@ -7,20 +7,13 @@ import {
   BoltIcon,
   HomeOriginSection,
   LocationSearchModal,
-  LockIcon,
   MunchMascot,
   SparkleIcon,
   SpeakerIcon,
   UsersIcon,
   UtensilsIcon,
 } from '../components/composite';
-import {
-  AppBox,
-  AppButton,
-  AppModal,
-  AppScreen,
-  AppText,
-} from '../components/primitives';
+import { AppBox, AppScreen, AppText } from '../components/primitives';
 import { useDecisionSession, useFeedback } from '../context';
 import { useLocation } from '../hooks/useLocation';
 import type { RootStackParamList } from '../navigation/types';
@@ -44,7 +37,6 @@ export function HomeScreen({ navigation }: HomeScreenProps): React.ReactElement 
     useLocation();
 
   const [locationModalOpen, setLocationModalOpen] = useState(false);
-  const [groupPreviewOpen, setGroupPreviewOpen] = useState(false);
   const [audioModalOpen, setAudioModalOpen] = useState(false);
 
   const handleUseGps = async () => {
@@ -70,6 +62,12 @@ export function HomeScreen({ navigation }: HomeScreenProps): React.ReactElement 
     play('confirm');
     void selectOriginAndLoad(savedOrigin);
     navigation.navigate('Recommend');
+  };
+
+  const handleStartGroup = () => {
+    activate();
+    play('confirm');
+    navigation.navigate('GroupRoom');
   };
 
   return (
@@ -251,11 +249,7 @@ export function HomeScreen({ navigation }: HomeScreenProps): React.ReactElement 
           bg="primaryLight"
           radius={28}
           paddingH={12}
-          onPress={() => {
-            activate();
-            play('pop');
-            setGroupPreviewOpen(true);
-          }}
+          onPress={handleStartGroup}
           accessibilityLabel="跨手機多人匿名房"
           style={styles.groupCard}
         >
@@ -272,11 +266,11 @@ export function HomeScreen({ navigation }: HomeScreenProps): React.ReactElement 
               跨手機多人匿名房
             </AppText>
             <AppText tone="ink" style={styles.groupTag}>
-              M2 敬請期待
+              4 碼即時房
             </AppText>
           </AppBox>
           <AppBox align="center" justify="center" style={styles.arrowCircle}>
-            <LockIcon size={17} />
+            <ArrowRightIcon size={18} />
           </AppBox>
         </AppBox>
 
@@ -298,40 +292,6 @@ export function HomeScreen({ navigation }: HomeScreenProps): React.ReactElement 
         visible={audioModalOpen}
         onClose={() => setAudioModalOpen(false)}
       />
-
-      <AppModal
-        visible={groupPreviewOpen}
-        title="跨手機多人匿名房 (M2 預告)"
-        variant="dialog"
-        onClose={() => {
-          play('pop');
-          setGroupPreviewOpen(false);
-        }}
-        footer={
-          <AppButton
-            label="先用單人快速選餐體驗核心流程"
-            variant="gold"
-            fullWidth
-            onPress={() => {
-              setGroupPreviewOpen(false);
-              handleStartSolo();
-            }}
-          />
-        }
-      >
-        <AppText variant="body" style={{ marginBottom: spacing.sm }}>
-          多人模式將於 Milestone 2（Ticket-005 / Ticket-006）串接 Firebase Firestore 即時房間：
-        </AppText>
-        <AppText variant="caption" tone="muted" style={{ marginBottom: spacing.xs }}>
-          {'• 主揪產生 4 碼房號與免下載網頁訪客連結 (/room/XXXX)'}
-        </AppText>
-        <AppText variant="caption" tone="muted" style={{ marginBottom: spacing.xs }}>
-          {'• 投票前先執行全員匿名地雷否決，零社交壓力'}
-        </AppText>
-        <AppText variant="caption" tone="muted">
-          {'• 2 人自動切 5-3-1 快決、3 人以上採 5 顆星匿名盲投，平手轉命運輪盤'}
-        </AppText>
-      </AppModal>
     </AppScreen>
   );
 }

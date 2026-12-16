@@ -34,11 +34,13 @@
   - **Given**: Firebase 專案建立完成，採用 `firebase/firestore` Modular JS SDK（嚴禁原生模組破壞 Expo Go）
   - **When**: 實作主揪建房產生 4 碼房號與分享連結、即時監聽房間狀態（`lobby / veto / voting / resolved`），並提供免下載 App 的 Expo Web `/room/[code]` 訪客投票頁與「主揪強制結算」
   - **Then**: Android / iOS Expo Go 與手機瀏覽器訪客可同步進入同一房間完成即時狀態更新
+  - **Progress**: 已將 13 張 M2 畫面移入 Figma `Ready for Dev`（`M2｜多人匿名房・定稿` `179:977`），並完成 `room.dto.ts`、`FirestoreRoomRepository`、`useRoomSubscription`、`GroupRoomScreen`（含 4 態邊界）與 `/room/:code` 路由接線；待填入正式 Firebase `.env` 與雙機連線 QA 後結案。
 
 - [ ] **Ticket-006: 實作群體地雷否決 (`F12`)、2 人 5-3-1 (`F23`) 與星數配額投票 (`F24`)**
   - **Given**: Ticket-005 多人房間骨架與設計組補畫之多人投票畫面就緒
   - **When**: 投票前先執行全員地雷否決過濾；依房間人數自動分流：2 人走 `F23` 5-3-1 切蛋糕快決，3+ 人走 `F24` 5 顆星配額盲投；零交集時自動轉入 `F7` 代罪羔羊輪盤
   - **Then**: 單元測試覆蓋平手、零交集與強制結算邊界，實機多人互測 30 秒內完成開獎
+  - **Progress**: 已完成純演算法 `src/engine/groupEngine.ts`、對應多人 UI 模組（`GroupVetoView`、`GroupCake531View`、`GroupStarVoteView`、`GroupWheelView`、`GroupResultView`）與 `tests/groupEngine.test.ts`、`tests/roomRepository.test.ts`；待設定 Firebase `.env` 實機互測後結案。
 
 ---
 

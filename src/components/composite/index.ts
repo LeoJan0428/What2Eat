@@ -8,3 +8,4 @@ export * from './MunchIcons';
 export * from './MunchMascot';
 export * from './RestaurantTopCard';
 export * from './filterOptions';
+export * from './group';
