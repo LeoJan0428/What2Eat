@@ -28,6 +28,9 @@
       "display": "standalone",
       "themeColor": "#FFF8EB",
       "backgroundColor": "#FFF8EB"
-    }
+    },
+    "plugins": [
+      "expo-audio"
+    ]
   }
 }
