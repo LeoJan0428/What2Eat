@@ -45,6 +45,8 @@ GOVERNANCE_LIMITS = {
     "CONTEXT.md": 60,
 }
 
+OPTIONAL_GOVERNANCE_FILES = frozenset({"CONTEXT.md"})
+
 
 def strip_comments(source: str) -> str:
     """Strip JS/TS // and /* */ comments while preserving newlines and string literals."""
@@ -203,11 +205,13 @@ def check_no_hardcoded_hex(root: Path) -> list[str]:
 
 
 def check_governance_line_limits(root: Path) -> list[str]:
-    """Rule 4: Enforce line limits on AGENTS.md (<=50) and CONTEXT.md (<=60)."""
+    """Rule 4: Enforce line limits on AGENTS.md (<=50) and CONTEXT.md (<=60 when present)."""
     violations: list[str] = []
     for filename, max_lines in GOVERNANCE_LIMITS.items():
         doc_path = root / filename
         if not doc_path.exists():
+            if filename in OPTIONAL_GOVERNANCE_FILES:
+                continue
             violations.append(
                 f"[GOVERNANCE_LINE_LIMITS] {filename}:1: Required governance file is missing"
             )

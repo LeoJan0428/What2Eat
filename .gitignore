@@ -12,3 +12,17 @@ coverage/
 .expo-shared/
 *.log
 .DS_Store
+
+# Environment & secrets
+.env.*
+!.env.example
+*.pem
+*.key
+firebase-debug.log
+.vercel
+
+# Internal AI session & design onboarding files (kept local, excluded from public repo)
+CONTEXT.md
+TICKETS.md
+DESIGNER_GUIDE.html
+*Designer_Guide*.html

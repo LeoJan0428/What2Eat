@@ -117,6 +117,15 @@ class GuardrailTests(unittest.TestCase):
             self.assertTrue(any("AGENTS.md:51:" in v for v in violations), violations)
             self.assertTrue(any("CONTEXT.md:61:" in v for v in violations), violations)
 
+    def test_allows_absent_context_for_public_repo(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "AGENTS.md").write_text("# AGENTS\nRule 1\n", encoding="utf-8")
+            (root / "src").mkdir(parents=True, exist_ok=True)
+            (root / "tests").mkdir(parents=True, exist_ok=True)
+
+            self.assertEqual(run_guardrails(root), [])
+
     def test_detects_engine_react_native_import(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

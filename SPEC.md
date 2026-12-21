@@ -41,8 +41,8 @@
   - `src/store/`（Zustand + AsyncStorage）僅存本地 Client State；M2 Firestore 房間屬 Server State，由獨立 `useRoomSubscription` hook 訂閱與退訂，嚴禁持久化到本地 Store。導航採 React Navigation Native Stack 搭配 `linking`（`/room/:code` ➔ `GroupRoomScreen`）。
 
 ## 5. 既有資產與設計 SSOT (Knowledge & Design Pointers)
-- **Figma 雲端檔案**：`b11212044's team / What2Eat UI`（`🎨 Exploration` / `🚀 Ready for Dev` / `📦 Design Tokens`）
-- **組員實戰指南與視覺守門**：[DESIGNER_GUIDE.html](./DESIGNER_GUIDE.html) ｜ [DESIGN_REVIEW_CHECKLIST.md](./DESIGN_REVIEW_CHECKLIST.md)
+- **Figma 雲端檔案**：`What2Eat UI`（`🎨 Exploration` / `🚀 Ready for Dev` / `📦 Design Tokens`）
+- **視覺守門清單**：[DESIGN_REVIEW_CHECKLIST.md](./DESIGN_REVIEW_CHECKLIST.md)
 
 ## 6. 專案目錄拓撲與 4 大基礎防呆積木
 ```text
