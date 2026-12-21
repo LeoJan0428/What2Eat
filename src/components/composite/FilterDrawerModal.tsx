@@ -11,7 +11,6 @@ import type {
 } from '../../types/restaurant.dto';
 import { AppBox, AppButton, AppChip, AppModal, AppText } from '../primitives';
 import {
-  AVAILABLE_MINUTES_OPTIONS,
   CUISINE_OPTIONS,
   DIETARY_OPTIONS,
   EXCLUDED_CATEGORY_OPTIONS,
@@ -19,6 +18,7 @@ import {
   MEAL_SLOT_OPTIONS,
   PRICE_RANGE_OPTIONS,
   SPICE_OPTIONS,
+  WAIT_MINUTES_OPTIONS,
 } from './filterOptions';
 
 export interface FilterDrawerModalProps {
@@ -83,6 +83,11 @@ export function FilterDrawerModal({
     const defaults = createDefaultFilterCriteria();
     setDraft((prev) => ({
       ...defaults,
+      mealSlot: undefined,
+      priceRanges: [],
+      maxPriceTwd: undefined,
+      maxWaitMinutes: undefined,
+      availableMinutes: undefined,
       origin: prev.origin,
       travelMode: prev.travelMode,
       blockedRestaurantIds: prev.blockedRestaurantIds,
@@ -92,21 +97,21 @@ export function FilterDrawerModal({
 
   const handleApply = () => {
     onApply({
+      mealSlot: draft.mealSlot,
       preferredCuisines: draft.preferredCuisines,
       requiredDietary: draft.requiredDietary,
       excludedCategories: draft.excludedCategories,
       priceRanges: draft.priceRanges,
-      mealSlot: draft.mealSlot,
-      availableMinutes: draft.availableMinutes,
+      maxPriceTwd: undefined,
+      maxWaitMinutes: draft.maxWaitMinutes ?? draft.availableMinutes,
+      availableMinutes: undefined,
       spicePreference: draft.spicePreference,
       requiredFeatures: draft.requiredFeatures,
-      maxPriceTwd:
-        draft.priceRanges && draft.priceRanges.length === 1 && draft.priceRanges[0] === '$'
-          ? 100
-          : undefined,
     });
     onClose();
   };
+
+  const activeWaitMinutes = draft.maxWaitMinutes ?? draft.availableMinutes;
 
   return (
     <AppModal
@@ -136,7 +141,25 @@ export function FilterDrawerModal({
         </AppText>
       </AppBox>
 
-      <GroupHeader index="01" title="各國料理" />
+      <GroupHeader index="01" title="餐期" note="單選，再次點擊可取消" />
+      <AppBox row wrap gap={spacing.xs} style={{ marginBottom: spacing.md }}>
+        {MEAL_SLOT_OPTIONS.map((item) => (
+          <AppChip
+            key={item.value}
+            label={item.label}
+            tone="slate"
+            selected={draft.mealSlot === item.value}
+            onPress={() =>
+              setDraft((prev) => ({
+                ...prev,
+                mealSlot: prev.mealSlot === item.value ? undefined : item.value,
+              }))
+            }
+          />
+        ))}
+      </AppBox>
+
+      <GroupHeader index="02" title="各國料理" />
       <AppBox row wrap gap={spacing.xs} style={{ marginBottom: spacing.md }}>
         {CUISINE_OPTIONS.map((item) => (
           <AppChip
@@ -157,7 +180,7 @@ export function FilterDrawerModal({
       </AppBox>
 
       <GroupHeader
-        index="02"
+        index="03"
         title="飲食禁忌"
         note="外縣市為推測標籤，過敏請依現場為準"
       />
@@ -180,7 +203,7 @@ export function FilterDrawerModal({
         ))}
       </AppBox>
 
-      <GroupHeader index="03" title="絕不吃（硬排除）" />
+      <GroupHeader index="04" title="今天絕不吃（硬排除）" />
       <AppBox row wrap gap={spacing.xs} style={{ marginBottom: spacing.md }}>
         {EXCLUDED_CATEGORY_OPTIONS.map((item) => (
           <AppChip
@@ -201,8 +224,8 @@ export function FilterDrawerModal({
         ))}
       </AppBox>
 
-      <GroupHeader index="04" title="預算與餐期" />
-      <AppBox row wrap gap={spacing.xs} style={{ marginBottom: spacing.xs }}>
+      <GroupHeader index="05" title="預算" />
+      <AppBox row wrap gap={spacing.xs} style={{ marginBottom: spacing.md }}>
         {PRICE_RANGE_OPTIONS.map((item) => (
           <AppChip
             key={item.value}
@@ -220,30 +243,17 @@ export function FilterDrawerModal({
           />
         ))}
       </AppBox>
-      <AppBox row wrap gap={spacing.xs} style={{ marginBottom: spacing.md }}>
-        {MEAL_SLOT_OPTIONS.map((item) => (
-          <AppChip
-            key={item.value}
-            label={item.label}
-            tone="slate"
-            selected={draft.mealSlot === item.value}
-            onPress={() =>
-              setDraft((prev) => ({
-                ...prev,
-                mealSlot: prev.mealSlot === item.value ? undefined : item.value,
-              }))
-            }
-          />
-        ))}
-      </AppBox>
 
-      <GroupHeader index="05" title="時間與辣度" />
+      <GroupHeader index="06" title="餐點等待時間與辣度" />
+      <AppText variant="label" weight="bold" tone="muted" style={{ marginBottom: spacing.xs }}>
+        等待時長
+      </AppText>
       <AppBox row wrap gap={spacing.xs} style={{ marginBottom: spacing.xs }}>
-        {AVAILABLE_MINUTES_OPTIONS.map((item) => {
+        {WAIT_MINUTES_OPTIONS.map((item) => {
           const isSelected =
             item.value === 0
-              ? !draft.availableMinutes
-              : draft.availableMinutes === item.value;
+              ? !activeWaitMinutes
+              : activeWaitMinutes === item.value;
           return (
             <AppChip
               key={item.label}
@@ -252,13 +262,17 @@ export function FilterDrawerModal({
               onPress={() =>
                 setDraft((prev) => ({
                   ...prev,
-                  availableMinutes: item.value === 0 ? undefined : item.value,
+                  maxWaitMinutes: item.value === 0 ? undefined : item.value,
+                  availableMinutes: undefined,
                 }))
               }
             />
           );
         })}
       </AppBox>
+      <AppText variant="label" weight="bold" tone="muted" style={{ marginBottom: spacing.xs }}>
+        辣度
+      </AppText>
       <AppBox row wrap gap={spacing.xs} style={{ marginBottom: spacing.md }}>
         {SPICE_OPTIONS.map((item) => (
           <AppChip
@@ -277,7 +291,7 @@ export function FilterDrawerModal({
         ))}
       </AppBox>
 
-      <GroupHeader index="06" title="用餐環境與機能" />
+      <GroupHeader index="07" title="用餐環境與機能" />
       <AppBox row wrap gap={spacing.xs} style={{ marginBottom: spacing.sm }}>
         {FEATURE_OPTIONS.map((item) => (
           <AppChip

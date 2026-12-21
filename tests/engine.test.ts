@@ -154,6 +154,85 @@ describe('第一層篩選、軟放寬與減法上限引擎 (filterEngine)', () =
     expect(result.candidates.length).toBeGreaterThanOrEqual(3);
     expect(result.relaxedNotes.length).toBeGreaterThan(0);
   });
+
+  it('新版價格區間 0-200$ / 200-400$ / 400~$ 依實際價格上下限精準篩選', () => {
+    const budgetCriteria = createDefaultFilterCriteria();
+    budgetCriteria.priceRanges = ['$'];
+    const budgetResult = filterAndRankRestaurants(
+      YUNTECH_SHOWCASE_RESTAURANTS,
+      budgetCriteria,
+      20,
+    );
+    expect(budgetResult.eligiblePool.length).toBeGreaterThan(0);
+    expect(budgetResult.eligiblePool.every((r) => r.priceMinTwd <= 200)).toBe(true);
+    expect(budgetResult.eligiblePool.some((r) => r.id === 'yt-10')).toBe(false);
+
+    const midCriteria = createDefaultFilterCriteria();
+    midCriteria.priceRanges = ['$$'];
+    const midResult = filterAndRankRestaurants(
+      YUNTECH_SHOWCASE_RESTAURANTS,
+      midCriteria,
+      20,
+    );
+    expect(midResult.eligiblePool.some((r) => r.id === 'yt-10')).toBe(true);
+    expect(midResult.eligiblePool.some((r) => r.id === 'yt-24')).toBe(false);
+
+    const premiumSample = {
+      ...YUNTECH_SHOWCASE_RESTAURANTS[0],
+      id: 'yt-premium-test',
+      name: '斗六高檔牛排',
+      priceRange: '$$$' as const,
+      priceMinTwd: 420,
+      priceMaxTwd: 680,
+    };
+    const premiumCriteria = createDefaultFilterCriteria();
+    premiumCriteria.priceRanges = ['$$$'];
+    const premiumResult = filterAndRankRestaurants(
+      [...YUNTECH_SHOWCASE_RESTAURANTS, premiumSample],
+      premiumCriteria,
+      20,
+    );
+    expect(premiumResult.eligiblePool.map((r) => r.id)).toEqual(['yt-premium-test']);
+  });
+
+  it('mealSlot 為 brunch 時精準篩出 4 家早午餐店', () => {
+    const criteria = createDefaultFilterCriteria();
+    criteria.mealSlot = 'brunch';
+    const result = filterAndRankRestaurants(
+      YUNTECH_SHOWCASE_RESTAURANTS,
+      criteria,
+      20,
+    );
+    const ids = result.eligiblePool.map((r) => r.id).sort();
+    expect(ids).toEqual(['yt-02', 'yt-07', 'yt-14', 'yt-15']);
+  });
+
+  it('maxWaitMinutes 直接比對餐點等待時長，不計入來回步行時間', () => {
+    const criteria = createDefaultFilterCriteria();
+    criteria.origin = {
+      latitude: 23.6948,
+      longitude: 120.5349,
+      label: '雲科大管院',
+    };
+    criteria.maxWaitMinutes = 20;
+    const result = filterAndRankRestaurants(
+      YUNTECH_SHOWCASE_RESTAURANTS,
+      criteria,
+      20,
+    );
+    expect(result.eligiblePool.length).toBeGreaterThanOrEqual(3);
+    expect(result.eligiblePool.every((r) => r.avgDiningMinutes <= 20)).toBe(true);
+    expect(result.relaxedNotes).toEqual([]);
+
+    const tightCriteria = createDefaultFilterCriteria();
+    tightCriteria.maxWaitMinutes = 10;
+    const tightResult = filterAndRankRestaurants(
+      YUNTECH_SHOWCASE_RESTAURANTS,
+      tightCriteria,
+    );
+    expect(tightResult.candidates.length).toBeGreaterThanOrEqual(3);
+    expect(tightResult.relaxedNotes.some((n) => n.includes('等待時長'))).toBe(true);
+  });
 });
 
 describe('第二層單人決策引擎 (F5 二選一 / F7 輪盤 / F8 Top3 / F14 反悔)', () => {

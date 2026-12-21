@@ -1,7 +1,7 @@
 ---
 repo_path: "C:/Users/leoja/project/repos/What2Eat"
 project: "What2Eat"
-last_updated: "2026-12-16"
+last_updated: "2026-12-21"
 status: active
 type: context
 tech_stack: [React Native, Expo, TypeScript, Zustand, OSM Overpass, Firebase Firestore JS SDK, Figma UI3]
@@ -24,9 +24,9 @@ tech_stack: [React Native, Expo, TypeScript, Zustand, OSM Overpass, Firebase Fir
 3. **OSM 誠實標記**：OSM 來源 `rating`/`imageUrl` 為 `null`、`dietaryConfidence` 為 `estimated`，UI 須標示僅供參考並提供跳 Google Maps。
 
 ## 🟢 最近完成事項 (Recent Done - Last 3 Items)
+- [x] **單人價位級距、等待時長與早午餐餐期置頂** (`2026-12-21`)：對齊 Figma `87:298` / `87:155`，將單人預算更新為 `0-200$` / `200-400$` / `400~$`（卡片顯示 `NT$ min–max`）、時間改為餐點等待時長（直接比對 `avgDiningMinutes`），並新增 `brunch`（早午餐）將 5 餐期獨立置頂於推薦頁與篩選抽屜 `01` 組。
 - [x] **單人／多人可切換家數＋多人同步旋轉輪盤修復** (`2026-12-16`)：支援單人與多人於最近 20 家池內切換 3/5/10/20 家與換批、補齊多人騎車 2500m 半徑與主揪直切輪盤入口，並實作全房同步旋轉 SVG `WheelCanvas` 開獎流程。
 - [x] **MUNCH 首頁改版與原創 Lo-fi 音訊系統 (`93:3` + `139:692`)** (`2026-12-16`)：落地 Munch 坐姿輕跳動畫、柔霧奶油無框卡片、Web Audio 8 小節 Lo-fi 循環＋7 音效＋震動與 Expo 原生 `expo-audio`/`expo-haptics` 雙端實作。
-- [x] **M2 多人 Figma 定稿整理＋前端全流程接線** (`2026-12-16`)：於 Figma `Ready for Dev` 建立 `M2｜多人匿名房・定稿`（9 主畫面＋4 態 P0），實作 `GroupRoomScreen`、8 個多人視圖與 `/room/:code` 路由。
 
 ## 🚀 即刻下一步行動 (Immediate Next Action)
 - [ ] **設定 Firebase Spark 專案**：依 `.env.example` 填入 `EXPO_PUBLIC_FIREBASE_*` 並部署 `firestore.rules`。

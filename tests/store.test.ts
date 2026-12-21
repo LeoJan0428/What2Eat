@@ -17,7 +17,12 @@ jest.mock('@react-native-async-storage/async-storage', () => {
 });
 
 import { YUNTECH_SHOWCASE_RESTAURANTS } from '../src/api/yuntechShowcase';
-import { countActiveDrawerFilters } from '../src/components/composite/filterOptions';
+import {
+  countActiveDrawerFilters,
+  MEAL_SLOT_OPTIONS,
+  PRICE_RANGE_OPTIONS,
+  WAIT_MINUTES_OPTIONS,
+} from '../src/components/composite/filterOptions';
 import { createDefaultFilterCriteria } from '../src/engine/filterEngine';
 import {
   buildInitialUserPrefs,
@@ -95,7 +100,26 @@ describe('Ticket-004 Zustand Store & Filter Metadata Tests', () => {
     expect(useUserPrefsStore.getState().getBlockedIds()).toEqual([sampleB.id]);
   });
 
-  it('countActiveDrawerFilters 正確計算 6 組抽屜已啟用條件數', () => {
+  it('新版篩選選項對齊 0-200$ / 200-400$ / 400~$、等待時長與早午餐餐期', () => {
+    expect(PRICE_RANGE_OPTIONS.map((item) => item.label)).toEqual([
+      '0-200$',
+      '200-400$',
+      '400~$',
+    ]);
+    expect(MEAL_SLOT_OPTIONS.map((item) => item.value)).toEqual([
+      'breakfast',
+      'brunch',
+      'lunch',
+      'dinner',
+      'late_night',
+    ]);
+    expect(MEAL_SLOT_OPTIONS.find((item) => item.value === 'brunch')?.label).toBe(
+      '早午餐',
+    );
+    expect(WAIT_MINUTES_OPTIONS.map((item) => item.value)).toEqual([20, 30, 45, 0]);
+  });
+
+  it('countActiveDrawerFilters 正確計算抽屜已啟用條件數（含早午餐與等待時長）', () => {
     const criteria = createDefaultFilterCriteria();
     expect(countActiveDrawerFilters(criteria)).toBe(0);
 
@@ -106,8 +130,8 @@ describe('Ticket-004 Zustand Store & Filter Metadata Tests', () => {
         requiredDietary: ['vegetarian'],
         excludedCategories: ['fried'],
         priceRanges: ['$'],
-        mealSlot: 'lunch',
-        availableMinutes: 30,
+        mealSlot: 'brunch',
+        maxWaitMinutes: 30,
         spicePreference: 'no_spicy',
         requiredFeatures: ['air_conditioned'],
       }),

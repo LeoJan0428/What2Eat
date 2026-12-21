@@ -30,6 +30,17 @@ describe('OSM 免費資料源推斷與轉換 (osmProvider)', () => {
     });
     expect(veganMeta.dietaryTags).toContain('vegetarian');
     expect(veganMeta.dietaryTags).toContain('low_fat');
+
+    const brunchMeta = inferOsmRestaurantMetadata('晨間早午餐', {
+      amenity: 'cafe',
+    });
+    expect(brunchMeta.mealSlots).toContain('brunch');
+
+    const steakMeta = inferOsmRestaurantMetadata('王品牛排', {
+      amenity: 'restaurant',
+    });
+    expect(steakMeta.priceRange).toBe('$$$');
+    expect(steakMeta.priceMaxTwd).toBeGreaterThanOrEqual(400);
   });
 
   it('fetchOsmNearbyRestaurants 解析 Overpass 回應並誠實留空 rating 與 imageUrl', async () => {

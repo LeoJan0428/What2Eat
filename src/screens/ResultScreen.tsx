@@ -3,7 +3,11 @@ import * as Clipboard from 'expo-clipboard';
 import React, { useEffect, useRef, useState } from 'react';
 import { Image, Share } from 'react-native';
 import { buildGoogleMapsUrl } from '../api/osmProvider';
-import { formatCategoryLabel, formatCuisineLabel } from '../components/composite';
+import {
+  formatCategoryLabel,
+  formatCuisineLabel,
+  formatRestaurantPriceTwd,
+} from '../components/composite';
 import {
   AppBox,
   AppButton,
@@ -94,7 +98,11 @@ export function ResultScreen({
   };
 
   const handleShare = async () => {
-    const shareText = `What2Eat 幫我拍板了！今天吃【${chosen.name}】（${travelText}，${chosen.priceRange}）\n${buildGoogleMapsUrl(chosen, origin.label)}`;
+    const priceText = formatRestaurantPriceTwd(
+      chosen.priceMinTwd,
+      chosen.priceMaxTwd,
+    );
+    const shareText = `What2Eat 幫我拍板了！今天吃【${chosen.name}】（${travelText}，${priceText}）\n${buildGoogleMapsUrl(chosen, origin.label)}`;
     try {
       await Share.share({ message: shareText });
     } catch {
@@ -197,7 +205,7 @@ export function ResultScreen({
             {chosen.name}
           </AppText>
           <AppText variant="caption" weight="semibold" style={{ marginBottom: spacing.xs }}>
-            {`${travelText} · 約 ${distanceMeters} 公尺 · ${chosen.priceRange} · ${primaryCategory}`}
+            {`${travelText} · 約 ${distanceMeters} 公尺 · ${formatRestaurantPriceTwd(chosen.priceMinTwd, chosen.priceMaxTwd)} · ${primaryCategory}`}
           </AppText>
           <AppBox row wrap gap={spacing.xs}>
             {chosen.tags.slice(0, 3).map((tag) => (
