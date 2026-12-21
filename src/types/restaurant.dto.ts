@@ -45,7 +45,7 @@ export type DiningFeature =
   | 'takeout'
   | 'mobile_pay';
 
-export type MealSlot = 'breakfast' | 'lunch' | 'dinner' | 'late_night';
+export type MealSlot = 'breakfast' | 'brunch' | 'lunch' | 'dinner' | 'late_night';
 
 export type TravelMode = 'walk' | 'scooter';
 
@@ -101,7 +101,7 @@ export interface RestaurantCardDTO {
   id: string;
   name: string;                    // 店名 (預留 4~15 字空間)
   walkingTimeMinutes: number;      // 依當前起點與交通方式動態換算之時間 (分鐘)
-  priceRange: PriceRange;          // 價格區間 ($: 100內, $$: 100~200, $$$: 200+)
+  priceRange: PriceRange;          // 價格區間 ($: 0~200, $$: 200~400, $$$: 400+)
   priceMinTwd: number;             // 最低消費 (TWD)
   priceMaxTwd: number;             // 最高常見消費 (TWD)
   rating: number | null;           // Google 評分（OSM 免卡資料源為 null）
@@ -111,11 +111,11 @@ export interface RestaurantCardDTO {
   categories: FoodCategory[];      // 餐點類別（供 F2 反向否決使用）
   dietaryTags: DietaryTag[];       // 飲食需求標籤（素食、減脂、無麩質、不吃牛、不吃豬）
   diningFeatures: DiningFeature[]; // 用餐環境與機能（冷氣、快餐、一人友善、聚餐、內用/外帶、行動支付）
-  mealSlots: MealSlot[];           // 適用餐期（早餐、午餐、晚餐、宵夜）
+  mealSlots: MealSlot[];           // 適用餐期（早餐、早午餐、午餐、晚餐、宵夜）
   isSpicy: boolean;                // 是否偏辣（供忌辣／愛辣篩選使用）
   openWindows: OpeningWindow[];    // 營業時間窗口（供 F20 公休過濾使用）
   peakCrowdSlots: PeakCrowdSlot[]; // 尖峰擁擠權重（供 F30 時段避塞使用）
-  avgDiningMinutes: number;        // 平均取餐＋用餐時間（供 F21 剩餘時間反推）
+  avgDiningMinutes: number;        // 預估餐點等待與用餐時長（分鐘，供等待時長篩選使用）
   deliverySupported: boolean;      // 是否支援外送／外帶出口（供 F28 使用）
   imageUrl: string | null;         // 主圖 URL（OSM 免卡資料源為 null）
   mealPhotoUrl?: string;           // 盲圖模式用純餐點實拍圖 URL（供 F19 使用）
@@ -151,7 +151,7 @@ export interface FilterCriteria {
   /** 硬過濾：目標用餐時間（分鐘數）與星期 */
   openAtMinute?: number;
   dayOfWeek?: number;
-  /** 硬過濾：限定餐期（早餐/午餐/晚餐/宵夜） */
+  /** 硬過濾：限定餐期（早餐/早午餐/午餐/晚餐/宵夜） */
   mealSlot?: MealSlot;
   /** 硬過濾：辣度偏好 */
   spicePreference?: SpicePreference;
@@ -167,7 +167,9 @@ export interface FilterCriteria {
   maxTravelMinutes?: number;
   /** 軟加權：是否避開尖峰擁擠（F30） */
   avoidPeakCrowd: boolean;
-  /** 軟加權：剩餘可用用餐分鐘數（F21） */
+  /** 軟加權：最大可接受餐點等待時長（分鐘） */
+  maxWaitMinutes?: number;
+  /** @deprecated 保留相容，請優先使用 maxWaitMinutes */
   availableMinutes?: number;
   /** 軟加權：過去 3 天吃過的店家 ID（F3 防膩降權） */
   recentRestaurantIds: string[];

@@ -93,6 +93,7 @@ export function DecisionSessionProvider({
       maxPriceTwd: undefined,
       priceRanges: [],
       mealSlot: undefined,
+      maxWaitMinutes: undefined,
       availableMinutes: undefined,
       openAtMinute: undefined,
       dayOfWeek: undefined,

@@ -40,7 +40,11 @@ function buildDailyWindows(
   mealSlots: readonly MealSlot[],
   closedDays: readonly number[] = [],
 ): OpeningWindow[] {
-  const openMinute = mealSlots.includes('breakfast') ? 390 : 630;
+  const openMinute = mealSlots.includes('breakfast')
+    ? 390
+    : mealSlots.includes('brunch')
+      ? 540
+      : 630;
   const closeMinute = mealSlots.includes('late_night') ? 1380 : 1260;
   const windows: OpeningWindow[] = [];
   for (let day = 0; day < 7; day += 1) {
@@ -91,7 +95,7 @@ function createShowcaseItem(input: ShowcaseSeedInput): RestaurantCardDTO {
 
 const RAW_SEEDS: readonly ShowcaseSeedInput[] = [
   {
-    id: 'yt-01', name: '肉嘞', priceRange: '$$', priceMinTwd: 110, priceMaxTwd: 180,
+    id: 'yt-01', name: '肉嘞', priceRange: '$', priceMinTwd: 110, priceMaxTwd: 180,
     rating: 4.5, reviewCount: 420, tags: ['炙燒燒肉飯', '龍潭路名店'],
     cuisines: ['taiwanese', 'japanese'], categories: ['rice', 'bento'], dietaryTags: ['no_beef'],
     diningFeatures: ['air_conditioned', 'solo_friendly', 'dine_in', 'takeout', 'mobile_pay'],
@@ -105,7 +109,7 @@ const RAW_SEEDS: readonly ShowcaseSeedInput[] = [
     cuisines: ['taiwanese'], categories: ['breakfast', 'light'],
     dietaryTags: ['vegetarian', 'low_fat', 'no_beef', 'no_pork'],
     diningFeatures: ['air_conditioned', 'quick_service', 'solo_friendly', 'dine_in', 'takeout', 'mobile_pay'],
-    mealSlots: ['breakfast', 'lunch'], isSpicy: false, avgDiningMinutes: 20, deliverySupported: true,
+    mealSlots: ['breakfast', 'brunch', 'lunch'], isSpicy: false, avgDiningMinutes: 20, deliverySupported: true,
     sensoryProfile: { warmth: 3, richness: 1, portion: 3 },
     address: '雲林縣斗六市鎮南路172號', latitude: 23.6998, longitude: 120.5388, peakLevel: 'low',
   },
@@ -129,7 +133,7 @@ const RAW_SEEDS: readonly ShowcaseSeedInput[] = [
     address: '雲林縣斗六市成功路39號', latitude: 23.7042, longitude: 120.5378, peakLevel: 'high', closedDays: [1],
   },
   {
-    id: 'yt-05', name: '九湯屋日式拉麵 雲林斗六店', priceRange: '$$', priceMinTwd: 119, priceMaxTwd: 175,
+    id: 'yt-05', name: '九湯屋日式拉麵 雲林斗六店', priceRange: '$', priceMinTwd: 119, priceMaxTwd: 175,
     rating: 4.3, reviewCount: 390, tags: ['平價拉麵', '多款湯頭'],
     cuisines: ['japanese'], categories: ['noodle', 'soup'], dietaryTags: ['no_beef'],
     diningFeatures: ['air_conditioned', 'quick_service', 'solo_friendly', 'dine_in', 'takeout', 'mobile_pay'],
@@ -151,12 +155,12 @@ const RAW_SEEDS: readonly ShowcaseSeedInput[] = [
     rating: 4.5, reviewCount: 340, tags: ['龍潭路早午餐', '冷氣舒適'],
     cuisines: ['american', 'italian', 'korean'], categories: ['breakfast', 'light', 'noodle'], dietaryTags: [],
     diningFeatures: ['air_conditioned', 'group_seating', 'solo_friendly', 'dine_in', 'takeout', 'mobile_pay'],
-    mealSlots: ['breakfast', 'lunch', 'dinner'], isSpicy: false, avgDiningMinutes: 35, deliverySupported: true,
+    mealSlots: ['breakfast', 'brunch', 'lunch', 'dinner'], isSpicy: false, avgDiningMinutes: 35, deliverySupported: true,
     sensoryProfile: { warmth: 3, richness: 3, portion: 4 },
     address: '雲林縣斗六市龍潭路1-28號', latitude: 23.6969, longitude: 120.5337, peakLevel: 'low',
   },
   {
-    id: 'yt-08', name: '原食煮藝', priceRange: '$$', priceMinTwd: 120, priceMaxTwd: 185,
+    id: 'yt-08', name: '原食煮藝', priceRange: '$', priceMinTwd: 120, priceMaxTwd: 185,
     rating: 4.6, reviewCount: 265, tags: ['原型減脂餐', '水煮舒肥'],
     cuisines: ['american', 'taiwanese'], categories: ['light', 'bento'],
     dietaryTags: ['low_fat', 'gluten_free', 'no_beef', 'no_pork'],
@@ -175,7 +179,7 @@ const RAW_SEEDS: readonly ShowcaseSeedInput[] = [
     address: '雲林縣斗六市四維路62號', latitude: 23.6949, longitude: 120.5367, peakLevel: 'medium',
   },
   {
-    id: 'yt-10', name: 'See Tea 戲。茶', priceRange: '$$$', priceMinTwd: 210, priceMaxTwd: 360,
+    id: 'yt-10', name: 'See Tea 戲。茶', priceRange: '$$', priceMinTwd: 210, priceMaxTwd: 360,
     rating: 4.6, reviewCount: 380, tags: ['義式燉飯', '聚餐質感店'],
     cuisines: ['italian'], categories: ['noodle', 'rice'], dietaryTags: ['vegetarian'],
     diningFeatures: ['air_conditioned', 'group_seating', 'dine_in', 'takeout', 'mobile_pay'],
@@ -193,7 +197,7 @@ const RAW_SEEDS: readonly ShowcaseSeedInput[] = [
     address: '雲林縣斗六市龍潭路5號', latitude: 23.6967, longitude: 120.534, peakLevel: 'high',
   },
   {
-    id: 'yt-12', name: '泰·食 Thai Food', priceRange: '$$', priceMinTwd: 110, priceMaxTwd: 180,
+    id: 'yt-12', name: '泰·食 Thai Food', priceRange: '$', priceMinTwd: 110, priceMaxTwd: 180,
     rating: 4.5, reviewCount: 320, tags: ['酸辣開胃', '雲科周邊'],
     cuisines: ['southeast_asian'], categories: ['rice', 'soup'], dietaryTags: ['gluten_free', 'no_beef'],
     diningFeatures: ['air_conditioned', 'solo_friendly', 'group_seating', 'dine_in', 'takeout', 'mobile_pay'],
@@ -202,7 +206,7 @@ const RAW_SEEDS: readonly ShowcaseSeedInput[] = [
     address: '雲林縣斗六市中堅東路140號', latitude: 23.7009, longitude: 120.5357, peakLevel: 'medium',
   },
   {
-    id: 'yt-13', name: '好味屋港式點心', priceRange: '$$', priceMinTwd: 105, priceMaxTwd: 185,
+    id: 'yt-13', name: '好味屋港式點心', priceRange: '$', priceMinTwd: 105, priceMaxTwd: 185,
     rating: 4.4, reviewCount: 295, tags: ['港式點心', '蘿蔔糕燒賣'],
     cuisines: ['hong_kong'], categories: ['rice', 'noodle'], dietaryTags: ['no_beef'],
     diningFeatures: ['air_conditioned', 'group_seating', 'solo_friendly', 'dine_in', 'takeout'],
@@ -211,11 +215,11 @@ const RAW_SEEDS: readonly ShowcaseSeedInput[] = [
     address: '雲林縣斗六市文化路178號', latitude: 23.7112, longitude: 120.5468, peakLevel: 'medium',
   },
   {
-    id: 'yt-14', name: '叮叮車港式早午餐', priceRange: '$$', priceMinTwd: 95, priceMaxTwd: 165,
+    id: 'yt-14', name: '叮叮車港式早午餐', priceRange: '$', priceMinTwd: 95, priceMaxTwd: 165,
     rating: 4.3, reviewCount: 270, tags: ['公仔麵波羅包', '站前早午餐'],
     cuisines: ['hong_kong'], categories: ['breakfast', 'noodle'], dietaryTags: ['no_beef'],
     diningFeatures: ['air_conditioned', 'solo_friendly', 'group_seating', 'dine_in', 'takeout', 'mobile_pay'],
-    mealSlots: ['breakfast', 'lunch'], isSpicy: false, avgDiningMinutes: 25, deliverySupported: true,
+    mealSlots: ['breakfast', 'brunch', 'lunch'], isSpicy: false, avgDiningMinutes: 25, deliverySupported: true,
     sensoryProfile: { warmth: 3, richness: 4, portion: 3 },
     address: '雲林縣斗六市大同路80之2號', latitude: 23.7105, longitude: 120.5422, peakLevel: 'low',
   },
@@ -225,7 +229,7 @@ const RAW_SEEDS: readonly ShowcaseSeedInput[] = [
     cuisines: ['taiwanese', 'american'], categories: ['breakfast', 'light'],
     dietaryTags: ['vegetarian', 'low_fat', 'no_beef', 'no_pork'],
     diningFeatures: ['air_conditioned', 'quick_service', 'solo_friendly', 'dine_in', 'takeout'],
-    mealSlots: ['breakfast', 'lunch'], isSpicy: false, avgDiningMinutes: 22, deliverySupported: false,
+    mealSlots: ['breakfast', 'brunch', 'lunch'], isSpicy: false, avgDiningMinutes: 22, deliverySupported: false,
     sensoryProfile: { warmth: 3, richness: 2, portion: 3 },
     address: '雲林縣斗六市六合街15-2號', latitude: 23.7024, longitude: 120.5382, peakLevel: 'low',
   },

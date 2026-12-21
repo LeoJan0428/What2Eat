@@ -7,6 +7,7 @@ import {
   DestinyWheel,
   formatCategoryLabel,
   formatCuisineLabel,
+  formatRestaurantPriceTwd,
 } from '../components/composite';
 import {
   AppBox,
@@ -76,7 +77,10 @@ function MatchCard({
               </AppText>
             </AppBox>
             <AppText variant="caption" weight="bold" tone="primary">
-              {restaurant.priceRange}
+              {formatRestaurantPriceTwd(
+                restaurant.priceMinTwd,
+                restaurant.priceMaxTwd,
+              )}
             </AppText>
           </AppBox>
 

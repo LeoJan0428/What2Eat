@@ -6,6 +6,7 @@ import {
   countActiveDrawerFilters,
   FilterDrawerModal,
   LocationSearchModal,
+  MEAL_SLOT_OPTIONS,
   RestaurantTopCard,
 } from '../components/composite';
 import {
@@ -20,7 +21,11 @@ import { useDecisionSession } from '../context';
 import { YUNTECH_CENTER } from '../engine/geo';
 import type { RootStackParamList } from '../navigation/types';
 import { spacing, useAppTheme } from '../theme';
-import type { RestaurantCardDTO } from '../types/restaurant.dto';
+import type {
+  MealSlot,
+  PriceRange,
+  RestaurantCardDTO,
+} from '../types/restaurant.dto';
 
 export interface RecommendScreenProps {
   navigation: NativeStackNavigationProp<RootStackParamList, 'Recommend'>;
@@ -57,16 +62,26 @@ export function RecommendScreen({
     () => countActiveDrawerFilters(criteria),
     [criteria],
   );
-  const isUnder100 = criteria.maxPriceTwd === 100;
+  const isBudget0To200 = Boolean(criteria.priceRanges?.includes('$'));
   const isOpenNow = criteria.openAtMinute !== undefined;
   const travelLabel = criteria.travelMode === 'scooter' ? '騎車' : '步行';
   const sourceLabel =
     dataSource === 'osm' ? 'OSM 即時地圖' : '雲科精裝示範庫';
 
-  const handleToggleUnder100 = () => {
+  const handleToggleMealSlot = (slot: MealSlot) => {
     updateCriteria({
-      maxPriceTwd: isUnder100 ? undefined : 100,
-      priceRanges: isUnder100 ? [] : ['$'],
+      mealSlot: criteria.mealSlot === slot ? undefined : slot,
+    });
+  };
+
+  const handleToggleBudget0To200 = () => {
+    const current = criteria.priceRanges ?? [];
+    const next: PriceRange[] = current.includes('$')
+      ? current.filter((tier) => tier !== '$')
+      : [...current, '$'];
+    updateCriteria({
+      maxPriceTwd: undefined,
+      priceRanges: next,
     });
   };
 
@@ -170,6 +185,33 @@ export function RecommendScreen({
         </AppBox>
       </AppCard>
 
+      <AppBox style={{ marginBottom: spacing.sm }}>
+        <AppBox
+          row
+          align="center"
+          justify="space-between"
+          style={{ marginBottom: spacing.xs }}
+        >
+          <AppText variant="label" weight="bold">
+            餐期
+          </AppText>
+          <AppText variant="label" tone="muted">
+            點選切換，再點取消
+          </AppText>
+        </AppBox>
+        <AppBox row wrap gap={spacing.xs}>
+          {MEAL_SLOT_OPTIONS.map((item) => (
+            <AppChip
+              key={item.value}
+              label={item.label}
+              tone="slate"
+              selected={criteria.mealSlot === item.value}
+              onPress={() => handleToggleMealSlot(item.value)}
+            />
+          ))}
+        </AppBox>
+      </AppBox>
+
       <AppBox row wrap gap={spacing.xs} style={{ marginBottom: spacing.sm }}>
         <AppChip
           label="營業中"
@@ -177,9 +219,9 @@ export function RecommendScreen({
           onPress={handleToggleOpenNow}
         />
         <AppChip
-          label="$ 百元內"
-          selected={isUnder100}
-          onPress={handleToggleUnder100}
+          label="0-200$"
+          selected={isBudget0To200}
+          onPress={handleToggleBudget0To200}
         />
         <AppChip
           label="避開尖峰"

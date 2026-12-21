@@ -4,7 +4,11 @@ import { spacing, useAppTheme } from '../../theme';
 import type { RestaurantCardDTO, TravelMode } from '../../types/restaurant.dto';
 import { openExternalUrl } from '../../utils/openExternalUrl';
 import { AppBox, AppCard, AppText } from '../primitives';
-import { formatCategoryLabel, formatCuisineLabel } from './filterOptions';
+import {
+  formatCategoryLabel,
+  formatCuisineLabel,
+  formatRestaurantPriceTwd,
+} from './filterOptions';
 
 export interface RestaurantTopCardProps {
   restaurant: RestaurantCardDTO;
@@ -100,7 +104,10 @@ export function RestaurantTopCard({
               {'·'}
             </AppText>
             <AppText variant="caption" weight="bold" tone="primary">
-              {restaurant.priceRange}
+              {formatRestaurantPriceTwd(
+                restaurant.priceMinTwd,
+                restaurant.priceMaxTwd,
+              )}
             </AppText>
             {restaurant.rating !== null ? (
               <>

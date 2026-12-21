@@ -45,24 +45,27 @@ export const EXCLUDED_CATEGORY_OPTIONS: readonly OptionItem<FoodCategory>[] = [
 ];
 
 export const PRICE_RANGE_OPTIONS: readonly OptionItem<PriceRange>[] = [
-  { value: '$', label: '$' },
-  { value: '$$', label: '$$' },
-  { value: '$$$', label: '$$$' },
+  { value: '$', label: '0-200$' },
+  { value: '$$', label: '200-400$' },
+  { value: '$$$', label: '400~$' },
 ];
 
 export const MEAL_SLOT_OPTIONS: readonly OptionItem<MealSlot>[] = [
   { value: 'breakfast', label: '早餐' },
+  { value: 'brunch', label: '早午餐' },
   { value: 'lunch', label: '午餐' },
   { value: 'dinner', label: '晚餐' },
   { value: 'late_night', label: '宵夜' },
 ];
 
-export const AVAILABLE_MINUTES_OPTIONS: readonly OptionItem<number>[] = [
+export const WAIT_MINUTES_OPTIONS: readonly OptionItem<number>[] = [
   { value: 20, label: '20分' },
   { value: 30, label: '30分' },
   { value: 45, label: '45分' },
   { value: 0, label: '不限' },
 ];
+
+export const AVAILABLE_MINUTES_OPTIONS = WAIT_MINUTES_OPTIONS;
 
 export const SPICE_OPTIONS: readonly OptionItem<SpicePreference>[] = [
   { value: 'no_spicy', label: '不吃辣' },
@@ -113,6 +116,13 @@ export function formatCategoryLabel(category: FoodCategory): string {
   return CATEGORY_LABELS[category];
 }
 
+export function formatRestaurantPriceTwd(
+  priceMinTwd: number,
+  priceMaxTwd: number,
+): string {
+  return `NT$ ${priceMinTwd}–${priceMaxTwd}`;
+}
+
 export function countActiveDrawerFilters(criteria: FilterCriteria): number {
   let count = 0;
   count += criteria.preferredCuisines?.length ?? 0;
@@ -120,7 +130,8 @@ export function countActiveDrawerFilters(criteria: FilterCriteria): number {
   count += criteria.excludedCategories.length;
   count += criteria.priceRanges?.length ?? 0;
   if (criteria.mealSlot) count += 1;
-  if (criteria.availableMinutes && criteria.availableMinutes > 0) count += 1;
+  const waitLimit = criteria.maxWaitMinutes ?? criteria.availableMinutes;
+  if (waitLimit && waitLimit > 0) count += 1;
   if (criteria.spicePreference && criteria.spicePreference !== 'any') count += 1;
   count += criteria.requiredFeatures?.length ?? 0;
   return count;
